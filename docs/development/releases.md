@@ -2,6 +2,12 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.72 · Through the greenhouse door
+
+The shoji sits in the middle of the studio side wall. The opening looks through to the greenhouse glazing, trees and furnished benches in the current light. At the revealed doorway, swipe left to enter. Swipe right inside to return. [Phone view](research/greenhouse-threshold/studio.png) · [Opening by day and night](research/greenhouse-threshold/opening.png)
+
+Game commit `fc5ae66` shipped in Sites version 132 from `157e5996c6b9d9803657221fda88b8515732d1cc` in deployment `appgdep_6b0daa692e308191a96bf7e2c3112eb1`. All 206 unit tests and the production build passed. Mobile Chromium verified the centered doorway, swiping both ways, tapping the handle, cross-door placement, the garden tutorial and updating from 0.1.71. The public release descriptor, HTML entry, JavaScript and service worker matched the release. Physical phone testing is pending.
+
 ## Plantigochi 0.1.71 · Studio passage and moving woodland
 
 One more left swipe past the easel reveals the shoji entrance. Returning from the greenhouse lands beside the door. Clouds drift and the maples sway behind the glass while the benches and glazing hold still. [Studio arrival](research/studio-passage/studio-arrival.png) · [Door revealed](research/studio-passage/studio-door.png)
