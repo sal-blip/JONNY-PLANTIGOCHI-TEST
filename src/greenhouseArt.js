@@ -1,11 +1,14 @@
-import {greenhouseBenches} from './greenhouseLayout.js';
+import {greenhouseBenches,projectGreenhouse} from './greenhouseLayout.js';
 
-export function drawShoji(ctx,{r,l,p},opening){
+export function drawShoji(ctx,{r,l,p,o},opening){
   // The easel overlaps the far jamb. The paper light and recessed pull stay visible on its right.
   const x=745,y=52;
   r(x-3,y-3,46,165,'#6a5041');r(x-3,y-4,46,3,'#bc936b');
   r(x,y,39,155,'#9fbbac');
-  p([x,y+78,x+14,y+68,x+23,y+71,x+31,y+60,x+39,y+64,x+39,y+155,x,y+155],'#7f9b82');
+  r(x,y+86,39,69,'#8ba087');
+  for(const [dx,h] of [[6,64],[19,72],[31,55]]){
+    r(x+dx,y+h,2,122-h,'#6b7965');o(x+dx,y+h,6,12,'#78967d');
+  }
   r(x,y+121,39,34,'#a49d84');
   ctx.save();ctx.beginPath();ctx.rect(x,y,39,155);ctx.clip();
   ctx.translate(Math.round(opening*35),0);
@@ -27,17 +30,37 @@ export function drawShoji(ctx,{r,l,p},opening){
 }
 
 function bench({r,l,p},b){
-  const [x,y]=b.a,[u,v]=b.b,side=b.wall==='Left' || b.wall==='Right',inward=b.wall==='Right'?-1:1;
-  const dx=side?inward*6:0,dy=side?2:4;
+  const [x,y]=b.a,[u,v]=b.b;
   for(const t of [.09,.50,.92]){
     const fx=Math.round(x+(u-x)*t),fy=Math.round(y+(v-y)*t);
-    r(fx,fy+2,3,13,'#4b5650');l(fx+1,fy+11,fx+(side?inward*6:8),fy+4,'#697566');
+    r(fx,fy+2,3,13,'#4b5650');l(fx+1,fy+11,fx+8,fy+4,'#697566');
     r(fx,fy+3,1,9,'#8e9680');
   }
-  p([x-dx,y-dy,u-dx,v-dy,u+dx,v+dy,x+dx,y+dy],'#b39465');
-  l(x-dx,y-dy,u-dx,v-dy,'#e2cda0');l(x,y,u,v,'#987749');
-  l(x+dx,y+dy,u+dx,v+dy,'#785f43',3);l(x+dx,y+dy,u+dx,v+dy,'#c3a478');
-  for(let i=0;i<7;i++){const t=(i+.5)/7;r(x+(u-x)*t+dx,y+(v-y)*t+dy+1,1,1,'#6d604c');}
+  p([x,y-4,u,v-4,u,v+4,x,y+4],'#b39465');
+  l(x,y-4,u,v-4,'#e2cda0');l(x,y,u,v,'#987749');
+  l(x,y+4,u,v+4,'#785f43',3);l(x,y+4,u,v+4,'#c3a478');
+  for(let i=0;i<7;i++){const t=(i+.5)/7;r(x+(u-x)*t,y+(v-y)*t+5,1,1,'#6d604c');}
+}
+
+function sideBench({r,l,p},shelf){
+  const right=shelf.wall==='Right',sign=right?-1:1;
+  // Cut a rectangular shelf in plan, then project the corners. The end cuts
+  // remain horizontal across the rack and the cedar boards widen towards us.
+  function point(offset,depth,drop=0){
+    return projectGreenhouse([shelf.a[0]+sign*offset,shelf.a[1]+drop],depth);
+  }
+  const far=shelf.far,near=shelf.near,half=5;
+  for(const d of [1.09,1.35,1.54]){
+    const bracket=point(-half,d,9);
+    l(...point(-half,d),...bracket,'#53655a',2);
+    l(...bracket,...point(half,d,2),'#6e8070',2);
+  }
+  p([...point(-half,far),...point(-half,near),...point(half,near),...point(half,far)],'#c7ab7b');
+  p([...point(half,far),...point(half,near),...point(half,near,3),...point(half,far,3)],'#866846');
+  p([...point(-half,near),...point(half,near),...point(half,near,3),...point(-half,near,3)],'#99754e');
+  for(const offset of [-half,-1,half])
+    l(...point(offset,far),...point(offset,near),offset===-1?'#a78a60':'#e3c99d');
+  for(const d of [1.09,1.35,1.54])r(...point(half,d,1.6),1,1,'#624f3c');
 }
 
 export function drawGlasshouse(b,above,below,paintView){
@@ -52,7 +75,7 @@ export function drawGlasshouse(b,above,below,paintView){
   const ridgeY=14,vanish=122;
   // Every rafter and glazing bar shares the same vanishing point. The gables
   // widen towards the viewer, so the roof pitch also reads on a wide screen.
-  function project(x,y,f){return [200+(x-200)*f,vanish+(y-vanish)*f];}
+  function project(x,y,f){return projectGreenhouse([x,y],f);}
   const near=Math.max(2,(vanish-top+3)/(vanish-64));
   for(const [x,y] of [[76,64],[138,39],[200,ridgeY],[262,39],[324,64]]){
     beam(x,y,...project(x,y,near),3);
@@ -70,11 +93,11 @@ export function drawGlasshouse(b,above,below,paintView){
   for(const x of [138,200,262])beam(x,64,x,ridgeY+Math.abs(x-200)*.40,2);
   for(const side of [0,1]){
     const at=x=>side?400-x:x;
-    beam(at(0),27,at(76),64,4);
-    beam(at(0),106,at(76),115,2);
-    beam(at(0),180,at(76),151,3);
-    for(const [x,y] of [[18,36],[47,50],[76,64]]){
-      beam(at(x),y,at(x),180-x*.38,3);
+    for(const [height,weight] of [[64,4],[108,2]]){
+      beam(...project(at(76),height,1.62),at(76),height,weight);
+    }
+    for(const depth of [1,1.26,1.48]){
+      beam(...project(at(76),64,depth),...project(at(76),151,depth),3);
     }
     for(const [x,y] of [[12,74],[54,90],[66,78]]){
       l(at(x),y,at(x+4),y-11,'rgba(244,253,225,.29)');
@@ -106,17 +129,19 @@ export function drawGlasshouse(b,above,below,paintView){
   r(76,152,249,64,'#adb2a0');
   for(const side of [0,1]){
     const at=x=>side?400-x:x;
-    p([at(0),177,at(76),151,at(76),215,at(0),274],side?'#a5aa97':'#959e8f');
-    beam(at(0),177,at(76),151,4);
-    l(at(0),271,at(76),214,'#788375',3);
-    for(const x of [16,51])l(at(x),177-x*.34,at(x),269-x*.74,'#859081');
+    const cap=project(at(76),151,1.62),foot=project(at(76),215,1.62);
+    p([...cap,at(76),151,at(76),215,...foot],side?'#a5aa97':'#959e8f');
+    beam(...cap,at(76),151,4);
+    l(...foot,at(76),215,'#788375',3);
+    for(const depth of [1.2,1.48])l(...project(at(76),151,depth),...project(at(76),215,depth),'#859081');
+
   }
   beam(76,151,324,151,4);
   for(const x of [115,196,276])l(x,155,x,214,'#97a18f');
   for(const x of [78,121,198,280,318])for(const y of [160,202])o(x,y,1,1,'#899382');
   l(76,214,324,214,'#879080',3);
   // Fixed hose main follows all three visible walls and feeds the central tap.
-  for(const [x,y,u,v] of [[0,195,76,164],[76,164,324,164],[324,164,400,195]]){
+  for(const [x,y,u,v] of [[...project(76,164,1.62),76,164],[76,164,324,164],[324,164,...project(324,164,1.62)]]){
     l(x,y+2,u,v+2,'#68796b',3);l(x,y,u,v,'#84957b',3);l(x,y,u,v,'#bcc3a2');
   }
   for(const x of [77,109,159,239,289,324]){r(x,162,3,6,'#56685c');r(x+1,162,1,6,'#a6af96');}
@@ -124,7 +149,7 @@ export function drawGlasshouse(b,above,below,paintView){
     if(shelf.wall==='Entrance')continue;
     if(shelf.wall==='Back'){
       bench(b,{...shelf,b:[190,shelf.b[1]]});bench(b,{...shelf,a:[210,shelf.a[1]]});
-    }else bench(b,shelf);
+    }else sideBench(b,shelf);
   }
   // The water station sits in a break between the two central bench places.
   r(196,160,6,43,'#687769');r(197,160,2,42,'#acb59b');

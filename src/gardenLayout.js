@@ -1,12 +1,11 @@
+import {surfaceScale} from './surfaceScale.js';
+export {surfaceScale} from './surfaceScale.js';
 import {GREENHOUSE,greenhousePlaces} from './greenhouseLayout.js';
 export {GREENHOUSE} from './greenhouseLayout.js';
 // The original six addresses per room are part of existing saves and backups.
 // Additional surfaces have named addresses so extending a room never renumbers a plant.
 const ORIGINAL_PLACES=6;
 const VIEWS_PER_SUITE=2;
-// Perspective belongs to the supporting furniture. Shelf clearance is tight
-// on the lower bookcase, so every tier uses the same conservative scale.
-export const surfaceScale=Object.freeze({shelf:.72,window:.80,coffeeTable:.94,desk:.86,stool:.96,displayStand:1});
 
 // Each row shares a contact line. Keep legacy slot keys when adding neighbors.
 function row(layer,y,clip,entries,front=0){

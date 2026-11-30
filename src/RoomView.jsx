@@ -193,7 +193,7 @@ export default function RoomView({stage,index,frameIndex=index,onDoor,onScreen,r
   return <div className="room-frame" aria-hidden={!onScreen || undefined} inert={!onScreen?'':undefined}
     style={{left:'calc('+frameIndex+' * var(--room-width))'}}>
     <canvas className="room-depth" ref={depth} width={ROOM_WIDTH} height={worldHeight} aria-hidden="true"/>
-    <canvas className="room-actors" ref={canvas} style={actorStyle} width={actorWidth} height={actorHeight} role="img" aria-label={viewName(index)+(index===GREENHOUSE?' with glass walls, mountain views and three tiers of plant benches on every wall':index%2===0?' with a bookcase, a sunlit window and a cat on the sofa':' with an artist’s desk and space for your plants')}/>
+    <canvas className="room-actors" ref={canvas} style={actorStyle} width={actorWidth} height={actorHeight} role="img" aria-label={viewName(index)+(index===GREENHOUSE?' with glass walls, woodland views and three tiers of plant benches on every wall':index%2===0?' with a bookcase, a sunlit window and a cat on the sofa':' with an artist’s desk and space for your plants')}/>
     {photoFrames.map(({item,bounds})=><FramePhoto key={item.id} itemId={item.id} photo={item.photo} deferOriginal={typeof IntersectionObserver==='function'} allowOriginal={onScreen} night={1-roomLight(hour).day}
       style={{left:100*bounds.left/ROOM_WIDTH+'%',top:100*(above+bounds.top)/worldHeight+'%',
         width:100*bounds.width/ROOM_WIDTH+'%',height:100*bounds.height/worldHeight+'%'}}/>)}

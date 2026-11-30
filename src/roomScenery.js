@@ -150,14 +150,71 @@ function paintPlanes(ctx,roomX,light,above,below){
     ctx.fillStyle=shade;ctx.fillRect(roomX,BASE_HEIGHT,BASE_WIDTH,below);
   }
 }
+// Three depths of trees leave sky visible above the rear benches. Branches and
+// foliage are fixed to the landscape, so camera captures and day/night use one view.
+function greenhouseTrees(b){
+  const {r,l,p,o}=b;
+  r(0,142,400,43,'#83977e');
+  for(let i=-1;i<33;i++){
+    const x=i*13+hash(i+711)%6,tip=85+hash(i+216)%39;
+    const needles=i%3?'#91aa95':'#9cb39e';
+    for(let k=0;k<4;k++){
+      const y=tip+k*8,w=4+k*2;
+      p([x,y,x-w,y+13,x-3,y+12,x-w-1,y+16,x+w,y+15,x+w-2,y+10],needles);
+    }
+    r(x,tip+37,2,19,'#889b86');
+  }
+  function cedar(x,floor,height,width){
+    const top=floor-height;
+    r(x-1,top+height*.18,3,height*.82,'#637465');
+    for(let tier=0;tier<6;tier++){
+      const y=top+height*tier*.12,half=width*(.20+tier*.14),h=height*(.19+tier*.009);
+      p([x-1,y,x-half*.5,y+h*.58,x-half,y+h*.78,x-half*.7,y+h*.77,
+         x-half*1.12,y+h,x-2,y+h*.87,x+half*.48,y+h,x+half,y+h*.91,
+         x+half*.68,y+h*.69,x+half*.83,y+h*.69,x+2,y+h*.24],'#698978');
+      l(x-2,y+h*.38,x-half*.86,y+h*.79,'#849d82',2);
+    }
+  }
+  for(const tree of [[12,155,97,20],[41,151,74,18],[80,151,56,14],[114,153,67,15],
+    [153,153,51,14],[201,154,55,15],[229,154,66,13],[273,152,84,19],[310,151,73,16],[379,156,103,21]])
+    cedar(...tree);
+
+  function maple(x,base,h,w,seed){
+    const y=base-h;
+    p([x-4,base,x-2,y+h*.4,x+2,y+h*.26,x+3,y+h*.61,x+5,base],'#655f4c');
+    l(x-2,base-5,x,y+h*.43,'#8a8162',2);
+    for(const [j,[dx,dy]] of [[-.76,.49],[-.49,.25],[.06,.10],[.55,.24],[.83,.45],[-.14,.37],[.42,.52]].entries()){
+      const cx=x+dx*w,cy=y+dy*h;
+      l(x+1,base-h*.35,cx,cy,'#686a53',3);
+      l(cx,cy+7,cx+w*.12,cy-4,'#77795f',2);
+      // Overlapping stepped clusters keep the crown broken up at pixel scale.
+      const mass=seed+j*19;
+      for(let n=0;n<9;n++){
+        const xx=cx+(hash(mass+n*3)%29-14)*w/64,yy=cy+(hash(mass+n*7)%19-9)*h/104;
+        const radius=w*(.19+(hash(mass+n)%9)*.009);
+        o(xx,yy,radius,radius*.63,'#597c61');
+        o(xx-2,yy-3,radius*.85,radius*.51,n%3===0?'#78915e':'#718e65');
+        if(n%2===0){r(xx-4,yy-5,4,2,'#9aa16c');r(xx+3,yy-2,2,1,'#91a174');}
+      }
+    }
+  }
+  maple(57,167,84,33,119);
+  maple(341,167,91,37,71);
+  maple(-5,178,144,62,43);
+  maple(399,179,133,57,31);
+}
+
 export function paintGreenhouse(ctx,light,above,below){
   const b=tools(ctx,palette(light.day,light.warmth));
   drawGlasshouse(b,above,below,()=>{
     const tones=skyFor(light.hour);
     ctx.fillStyle=css(tones[0]);ctx.fillRect(0,-above,400,above+180);
     ctx.save();ctx.translate(0,-41);ctx.scale(2,1.98);
-    viewOutside(ctx,tools(ctx,c=>c),0,0,200,114,light,0,false,0,false);
+    const skyBrush=tools(ctx,c=>c);
+    skyField(skyBrush,200,114,light,false,tones);
+    clouds(skyBrush,200,0,false,tones);
     ctx.restore();
+    greenhouseTrees(b);
   });
 }
 export function drawRoomDepth(canvas,index,light,above){
