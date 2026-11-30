@@ -6,7 +6,7 @@ import {leaveEditor,newJournalSession} from './journalDrafts.js';
 import {RecordControls} from './GardenRecord.jsx';
 import GardenCamera from './GardenCamera.jsx';
 import {catalog,itemPrice,itemSlotsFor,canSetItem,fitsBackupChange,framePhoto,lifeOf,storeItem} from './gardenEconomy.js';
-import {gardenViews,speciesName} from './gardenLayout.js';
+import {allGardenViews,speciesName} from './gardenLayout.js';
 import './gardenMarket.css';
 
 const titles={plantigotchi:'Plantigotchi',shop:'Garden shop',inventory:'Inventory',journal:'Journal',postcard:'Share'};
@@ -17,8 +17,7 @@ function phonePlacementError(plant,request){
   if(request.buy && garden.balance<itemPrice(plant,request.sku))return 'You need '+itemPrice(plant,request.sku)+' Garden Coins for this item.';
   if(!request.buy && !garden.items.some(item=>item.id===request.id && item.slot===request.from))
     return 'This item has moved. Reopen it in Inventory.';
-  const count=gardenViews(plant.graduates);
-  for(let view=0;view<count;view++){
+  for(const view of allGardenViews(plant.graduates)){
     const slots=itemSlotsFor(view,product.kind);
     if(slots.some(slot=>canSetItem(plant,request.sku,slot,request.from)))return '';
   }
@@ -114,7 +113,7 @@ export function useGardenPhoneApps({page,open,plant,now,musicVolume,commit,begin
     </ShopItemDetail>:<div className="garden-page"><p role="status">This item is no longer available.</p>
       <div className="menu-items"><button onClick={back}>Back to Inventory</button></div></div>;
   }else if(page==='postcard'){
-    app=<GardenCamera roomRef={roomRef} raised={raised} count={gardenViews(plant.graduates)}/>;
+    app=<GardenCamera roomRef={roomRef} raised={raised} views={allGardenViews(plant.graduates)}/>;
   }
   return {
     content:app && <>{app}{notice?.page===page && notice.itemId===itemId && <p role="status">{notice.text}</p>}</>,

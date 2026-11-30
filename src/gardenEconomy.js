@@ -1,4 +1,4 @@
-import {canPlaceAt,gardenViews,viewForSlot,placesFor,slotFor} from './gardenLayout.js';
+import {canPlaceAt,isOpenView,gardenViews,viewForSlot,placesFor,slotFor} from './gardenLayout.js';
 import {backupLimit,validPhoto} from './gardenScenes.js';
 import {validOriginalId} from './frameUpload.js';
 import {decorPlaces} from './roomShopArt.js';
@@ -158,7 +158,7 @@ const textFits = (s,max)=>typeof s==='string' && s.trim().length>0 && s.length<=
 const unique = list=>new Set(list.map(item=>item.id)).size===list.length;
 function decorView(slot){
   const shared=viewForSlot(slot);
-  if(shared>=0)return shared;
+  if(shared!==-1)return shared;
   if(typeof slot!=='string')return -1;
   const view=Number(slot.split('/')[0]);
   return integer(view) && decorPlaces(view).some(p=>p.slot===slot) ? view : -1;
@@ -189,7 +189,7 @@ export function validGardenLife(plant) {
     if(!['frame','pot','decor'].includes(kind) || (item.photo!==undefined && (kind!=='frame' || !validFramePhoto(item.photo))))return false;
     if(item.slot===null)continue;
     const view=itemView(item);
-    if(view<0 || view>=gardenViews(plant.graduates) || placed.has(item.slot))return false;
+    if(!isOpenView(view,plant.graduates) || placed.has(item.slot))return false;
     if(kind!=='pot' && plant.graduates.some(p=>p.slot===item.slot))return false;
     placed.add(item.slot);
   }
@@ -214,7 +214,7 @@ export function canSetItem(plant,sku,slot,from=null) {
   if(kind==='plant')return canSetPlant(plant,slot);
   const pot=kind==='pot';
   const view=pot?viewForSlot(slot):decorView(slot);
-  if(view<0 || view>=gardenViews(plant.graduates))return false;
+  if(!isOpenView(view,plant.graduates))return false;
   if(!pot && plant.graduates.some(p=>p.slot===slot))return false;
   const items=lifeOf(plant).items,occupant=items.find(i=>i.slot===slot);
   if(!occupant)return true;
@@ -254,7 +254,10 @@ export function itemsFromClosingRooms(before,graduates,from) {
   const remaining=gardenViews(graduates);
   if(remaining>=gardenViews(before.graduates))return [];
   // A pot at the graduate’s source comes along to the destination.
-  return lifeOf(before).items.filter(item=>item.slot!==from && itemView(item)>=remaining);
+  return lifeOf(before).items.filter(item=>{
+    const view=itemView(item);
+    return item.slot!==from && Number.isInteger(view) && view>=remaining;
+  });
 }
 export function relocateFurnishings(before,after,from,to,repot=false) {
   const items=lifeOf(before).items;

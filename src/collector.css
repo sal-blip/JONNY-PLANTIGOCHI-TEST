@@ -148,3 +148,7 @@
 .garden-inspection button:is(:hover,:focus-visible) {text-decoration:underline;text-underline-offset:.22em}
 .garden-inspection button:focus-visible {outline:2px solid currentColor}
 .garden-inspection button:disabled {opacity:.6}
+
+.greenhouse-curtain{position:absolute;inset:0;z-index:5;background:#090d0b;touch-action:none}
+.greenhouse-exit{position:absolute;top:calc(max(16px,env(safe-area-inset-top)) + 50px);left:var(--hud-side-left);z-index:1;display:inline-flex;align-items:center;gap:3px;min-height:40px;padding:5px 12px 5px 6px;border:1px solid #dce5c98c;border-radius:24px;background:#2c3f36e8;color:#fffbe9;font:600 14px var(--display)}
+.greenhouse-exit svg{width:17px;height:17px}

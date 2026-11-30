@@ -158,3 +158,13 @@ To replay the first visit on a local dev server, run `python tests/browser/first
 Run `python tests/browser/dew_lesson.py http://localhost:5173` to play the optional practice round through a win and a three-miss finish. It checks reopening a round, collecting the farewell gift once and returning to the normal game from the Play menu.
 
 Run `python tests/browser/pot_purchase.py http://localhost:5173` to test buying the center windowsill pot while storage is busy or the purchase confirmation is delayed. The same test accepts a downloaded playtest HTML file and checks the saved placement and wallet independently of the on-screen receipt.
+
+### Studio greenhouse
+
+Tap the shoji on the right wall of the first Plant studio to enter the square glasshouse. The studio return control works during placement, so a player can carry a plant, its pot or a decoration through the doorway. Both passages fade through black. Reduced motion switches rooms immediately. The iSEED camera includes the greenhouse after the studio.
+
+Each of the four walls has three cedar bench tiers along the low concrete base. The rear tiers each seat six items. The side tiers each seat three, with larger pots towards the viewer. Each entrance-wall tier seats two on each side of the central aisle. Its shelves extend into the extra portrait floor space. The water line follows the perimeter to a central tap and coiled hose. The landscape uses the garden’s existing mountains, sky and local day/night colours. The hose is scenery.
+
+Use the bench endpoints in `src/greenhouseLayout.js` for both drawing and placement. Each slot has a permanent address such as `greenhouse/right-2-2`. Numbered addresses remain reserved for the original apartment suites. The glasshouse has its own static depth canvas, while its occupants use the shared full-resolution plant, pot and photo rendering. Run `python tests/browser/greenhouse.py` against a fresh production build for the door, placement, reload and camera checks.
+
+[First-pass studio entrance and greenhouse views at phone size](research/greenhouse-pass-01/phone-views.png)

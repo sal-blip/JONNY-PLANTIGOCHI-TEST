@@ -1,4 +1,4 @@
-import {surfaceScale,placesFor,slotFor} from './gardenLayout.js';
+import {GREENHOUSE,surfaceScale,placesFor,slotFor} from './gardenLayout.js';
 import {nativeArt} from './shopSprites/nativeArt.js';
 import {approvedArt} from './shopSprites/approved.js';
 import {drawPottedPlant,isShopPlant,isShopPot} from './roomPlant.js';
@@ -9,6 +9,7 @@ const locations=[
   [['cabinet','Left end of studio cabinet',23,180,surfaceScale.shelf],['sill','Right studio windowsill',264,143,surfaceScale.window],['stand','Studio display table',104,234,surfaceScale.displayStand]],
 ];
 export function decorPlaces(view=0){
+  if(view===GREENHOUSE)return [];
   return locations[view%2].map(([key,name,x,y,size])=>{
     const slot=view+'/decor-'+key;
     const spot=placesFor(view).find(p=>slotFor(view,p)===slot);

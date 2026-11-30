@@ -8,7 +8,7 @@ import {catalog,canRepotAt,canSetPlant,canSetItem,lifeOf} from './gardenEconomy.
 import {drawRoomDepth} from './roomScenery.js';
 import {hasTrailingFoliage} from './roomPlant.js';
 import {keepsakeFor} from './roomKeepsakes.js';
-import {slotFor,speciesName,viewName} from './gardenLayout.js';
+import {GREENHOUSE,slotFor,speciesName,viewName} from './gardenLayout.js';
 import './roomTargets.css';
 
 // Targets share the art's 400 × 320 coordinate system, including the extra
@@ -37,7 +37,7 @@ function windowOffset(scroller,canvas,index,reduced){
   return Math.round(Math.max(-8,Math.min(8,(center-index-.5)*12)));
 }
 
-export default function RoomView({stage,index,onScreen,running,ambient=false,worldHeight,detailScale=1,crop,plants,hour,placing,busy,carry,hoverPlacement,dragging,selected,choose,cat,petCat,
+export default function RoomView({stage,index,frameIndex=index,onDoor,onScreen,running,ambient=false,worldHeight,detailScale=1,crop,plants,hour,placing,busy,carry,hoverPlacement,dragging,selected,choose,cat,petCat,
   garden,shopItems=[],playingItemId=null,shopMove,inspectItem,openKeepsake,panelOpen=false,jarProgress=null,leafCount=0}) {
   const canvas=useRef(null),depth=useRef(null),foreground=useRef(null);
   // Changing canvas dimensions clears its pixels. Keep visible rooms at the
@@ -50,6 +50,12 @@ export default function RoomView({stage,index,onScreen,running,ambient=false,wor
     width:100*region.w/ROOM_WIDTH+'%',height:100*region.h/worldHeight+'%'}:undefined;
   const above=roomCeilingHeight(worldHeight);
   const scene=useRef(null);
+  const doorOpening=useRef(0);
+  function slideDoor(progress){
+    doorOpening.current=progress;
+    if(canvas.current)drawRoom(canvas.current,{...scene.current,doorOpening:progress,
+      outsideOffset:outsideOffset.current,time:performance.now(),foregroundCanvas:foreground.current});
+  }
   const [focused,setFocused]=useState(null);
   const spots=placesFor(index,worldHeight-above-ROOM_HEIGHT);
   const object=keepsakeFor(index);
@@ -83,14 +89,14 @@ export default function RoomView({stage,index,onScreen,running,ambient=false,wor
   const outsideOffset=useRef(0);
   useEffect(()=>{
     const media=matchMedia('(prefers-reduced-motion: reduce)');
-    const paint=()=>{if(canvas.current && !document.hidden)drawRoom(canvas.current,{...scene.current,outsideOffset:outsideOffset.current,foregroundCanvas:foreground.current,time:performance.now(),reducedMotion:media.matches});};
+    const paint=()=>{if(canvas.current && !document.hidden)drawRoom(canvas.current,{...scene.current,doorOpening:doorOpening.current,outsideOffset:outsideOffset.current,foregroundCanvas:foreground.current,time:performance.now(),reducedMotion:media.matches});};
     const scroller=stage?.current;
     let timer,frame;
     function scroll(){
       if(frame || media.matches)return;
       frame=requestAnimationFrame(()=>{
         frame=0;
-        const next=windowOffset(scroller,canvas.current,index,media.matches);
+        const next=windowOffset(scroller,canvas.current,frameIndex,media.matches);
         if(next!==outsideOffset.current){outsideOffset.current=next;paint();}
       });
     }
@@ -100,7 +106,7 @@ export default function RoomView({stage,index,onScreen,running,ambient=false,wor
         // Layout painted this commit. Resume and motion preference changes
         // also arrive between React commits and need their own fresh frame.
         if(event){
-          outsideOffset.current=windowOffset(scroller,canvas.current,index,media.matches);
+          outsideOffset.current=windowOffset(scroller,canvas.current,frameIndex,media.matches);
           if(depth.current)drawRoomDepth(depth.current,index,roomLight(scene.current.hour),scene.current.above);
           paint();
         }
@@ -111,13 +117,13 @@ export default function RoomView({stage,index,onScreen,running,ambient=false,wor
     if(onScreen)window.addEventListener('pot-art-ready',paint);
     refresh();media.addEventListener('change',refresh);document.addEventListener('visibilitychange',refresh);
     return ()=>{window.removeEventListener('pot-art-ready',paint);cancelAnimationFrame(frame);scroller?.removeEventListener('scroll',scroll);clearInterval(timer);media.removeEventListener('change',refresh);document.removeEventListener('visibilitychange',refresh);};
-  },[onScreen,animate,index,stage,worldHeight,rasterScale]);
+  },[onScreen,animate,index,frameIndex,stage,worldHeight,rasterScale]);
   useLayoutEffect(()=>{
     if(!onScreen || document.hidden || !canvas.current)return;
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    outsideOffset.current=windowOffset(stage.current,canvas.current,index,reduced);
-    drawRoom(canvas.current,{...scene.current,outsideOffset:outsideOffset.current,foregroundCanvas:foreground.current,time:performance.now(),reducedMotion:reduced});
-  },[onScreen,stage,rasterScale,region,plants,hour,index,cat,highlighted,lifted,hoverPlacement,worldHeight,above,showDestinations,jarProgress,leafCount,shopItems,sharedPhotos,playingItemId]);
+    outsideOffset.current=windowOffset(stage.current,canvas.current,frameIndex,reduced);
+    drawRoom(canvas.current,{...scene.current,doorOpening:doorOpening.current,outsideOffset:outsideOffset.current,foregroundCanvas:foreground.current,time:performance.now(),reducedMotion:reduced});
+  },[onScreen,stage,rasterScale,region,plants,hour,index,frameIndex,cat,highlighted,lifted,hoverPlacement,worldHeight,above,showDestinations,jarProgress,leafCount,shopItems,sharedPhotos,playingItemId]);
   useLayoutEffect(()=>{
     if(onScreen && !document.hidden && depth.current)drawRoomDepth(depth.current,index,roomLight(hour),above);
   },[onScreen,worldHeight,above,hour,index]);
@@ -133,6 +139,8 @@ export default function RoomView({stage,index,onScreen,running,ambient=false,wor
     const swapping=shopMove.from!=null;
     return {exchange:true,label:(swapping?'Swap with ':'Replace ')+catalog[occupant.sku].name+' at '+name};
   }
+  if(index===1 && onDoor)targets.push({key:'greenhouse-door',focus:'greenhouse-door',x:365,y:129,w:41,h:148,
+    label:'Enter greenhouse',click:()=>onDoor(slideDoor),attrs:{'data-greenhouse-door':''}});
   if(object && openKeepsake && !placing){
     targets.push({key:object.id,focus:object.id,x:object.hitX,y:object.hitY,w:object.hitWidth,h:object.hitHeight,
       label:'Open '+object.name,click:()=>openKeepsake(object.id,index),
@@ -183,9 +191,9 @@ export default function RoomView({stage,index,onScreen,running,ambient=false,wor
   });
   const bounds=targetBounds(targets);
   return <div className="room-frame" aria-hidden={!onScreen || undefined} inert={!onScreen?'':undefined}
-    style={{left:'calc('+index+' * var(--room-width))'}}>
+    style={{left:'calc('+frameIndex+' * var(--room-width))'}}>
     <canvas className="room-depth" ref={depth} width={ROOM_WIDTH} height={worldHeight} aria-hidden="true"/>
-    <canvas className="room-actors" ref={canvas} style={actorStyle} width={actorWidth} height={actorHeight} role="img" aria-label={viewName(index)+(index%2===0?' with a bookcase, a sunlit window and a cat on the sofa':' with an artist’s desk and space for your plants')}/>
+    <canvas className="room-actors" ref={canvas} style={actorStyle} width={actorWidth} height={actorHeight} role="img" aria-label={viewName(index)+(index===GREENHOUSE?' with glass walls, mountain views and three tiers of plant benches on every wall':index%2===0?' with a bookcase, a sunlit window and a cat on the sofa':' with an artist’s desk and space for your plants')}/>
     {photoFrames.map(({item,bounds})=><FramePhoto key={item.id} itemId={item.id} photo={item.photo} deferOriginal={typeof IntersectionObserver==='function'} allowOriginal={onScreen} night={1-roomLight(hour).day}
       style={{left:100*bounds.left/ROOM_WIDTH+'%',top:100*(above+bounds.top)/worldHeight+'%',
         width:100*bounds.width/ROOM_WIDTH+'%',height:100*bounds.height/worldHeight+'%'}}/>)}
