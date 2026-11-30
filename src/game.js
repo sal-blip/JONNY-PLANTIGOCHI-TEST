@@ -309,7 +309,7 @@ export function readPlant(text, now = Date.now(), visible = true) {
     if (!stamp(p.earned) || p.earned>WEEK || !stamp(p.anchor) || typeof p.accompanied!=='boolean'
       || ![p.companyAt,p.fedAt,p.litAt].every(n=>p.stage==='seed'?n===null:stamp(n))
       || !Array.isArray(p.graduates) || !p.graduates.every(g=>g && validId(g.id) && g.id!==p.id &&
-      typeof g.species==='string' && /^[a-z][a-z0-9-]{0,47}$/.test(g.species) && generation(g.generation) && viewForSlot(g.slot)>=0 && stamp(g.movedAt) && stamp(g.plantedAt) && g.movedAt>=g.plantedAt)
+      typeof g.species==='string' && /^[a-z][a-z0-9-]{0,47}$/.test(g.species) && generation(g.generation) && viewForSlot(g.slot)!==-1 && stamp(g.movedAt) && stamp(g.plantedAt) && g.movedAt>=g.plantedAt)
       || new Set(p.graduates.map(g=>g.slot)).size!==p.graduates.length
       || new Set(p.graduates.map(g=>g.id)).size!==p.graduates.length) return null;
     if (!optionalStamp(p.lastFullCare)) p.lastFullCare = null;

@@ -26,9 +26,9 @@ function watermarkPhoto(image,icon){
   ctx.restore();
 }
 
-export default function GardenCamera({roomRef,count,raised}){
-  const [index,setIndex]=useState(()=>roomRef.current?.cameraRoom??0);
-  const room=Math.min(index,count-1);
+export default function GardenCamera({roomRef,views,raised}){
+  const [index,setIndex]=useState(()=>Math.max(0,views.indexOf(roomRef.current?.cameraRoom)));
+  const position=Math.min(index,views.length-1),room=views[position];
   const [frame,setFrame]=useState(wholeRoom),[scene,setScene]=useState(null);
   const roll=useCameraRoll(),review=roll.selected!==null;
   const [error,setError]=useState(''),[attempt,retry]=useState(0);
@@ -176,11 +176,11 @@ export default function GardenCamera({roomRef,count,raised}){
         {shot>0 && <i key={shot} aria-hidden="true" className="camera-flash"/>}
       </div>}
     <div className="camera-room-nav">
-      <button aria-label={review?'Previous photo':'Previous camera room'} disabled={saving || (review?indexInRoll>=roll.keys.length-1:room===0)}
-        onClick={()=>review?roll.select(roll.keys[indexInRoll+1]):changeRoom(room-1)}><ChevronLeft/></button>
+      <button aria-label={review?'Previous photo':'Previous camera room'} disabled={saving || (review?indexInRoll>=roll.keys.length-1:position===0)}
+        onClick={()=>review?roll.select(roll.keys[indexInRoll+1]):changeRoom(position-1)}><ChevronLeft/></button>
       <h2>{review?'Photo '+(roll.keys.length-indexInRoll)+' of '+roll.keys.length:viewName(room)}</h2>
-      <button aria-label={review?'Next photo':'Next camera room'} disabled={saving || (review?indexInRoll<=0:room>=count-1)}
-        onClick={()=>review?roll.select(roll.keys[indexInRoll-1]):changeRoom(room+1)}><ChevronRight/></button>
+      <button aria-label={review?'Next photo':'Next camera room'} disabled={saving || (review?indexInRoll<=0:position>=views.length-1)}
+        onClick={()=>review?roll.select(roll.keys[indexInRoll-1]):changeRoom(position+1)}><ChevronRight/></button>
     </div>
     {!ready && !review && !error && <p className="camera-status" role="status">Opening camera…</p>}
     {(error || roll.warning) && <p className="camera-status" role="status">{error || roll.warning}

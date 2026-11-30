@@ -292,3 +292,25 @@ test('studio mounts support every indoor item, a framed photo move and reload',(
   const saved=readPlant(JSON.stringify(garden),morning);
   assert.deepEqual(saved.gardenLife.items,[{id:'studio-frame',sku:'oak',slot:front,photo}]);
 });
+
+test('a greenhouse plant and its pot cross the door together and survive backup restore',async()=>{
+  const initial=checkIn(seed(),morning);
+  let garden={...initial,gardenLife:{...initial.gardenLife,balance:400}};
+  const mounts=itemSlotsFor('greenhouse','plant');
+  assert.equal(new Set(mounts).size,48);
+  for(const slot of mounts){
+    for(const sku of ['snake-plant','terra','oak','neko'])assert.ok(canSetItem(garden,sku,slot),slot);
+  }
+  assert.equal(canSetItem(garden,'terra','greenhouse/back-3-0'),false);
+  assert.equal(canSetItem(garden,'terra','2/front-left'),false);
+  const from='1/window-middle',to='greenhouse/entrance-right-2-1';
+  garden=buy(buy(garden,'terra','pot',from),'snake-plant','snake',from);
+  garden=relocateGraduate(garden,'snake',from,to);
+  assert.equal(garden.graduates.find(p=>p.id==='snake').slot,to);
+  assert.equal(lifeOf(garden).items.find(p=>p.id==='pot').slot,to);
+  assert.equal(canSetItem(garden,'neko',to),false);
+  const {blob}=packGardenBackup(JSON.stringify(garden),new Map());
+  const restored=await prepareRestoredGarden(await readGardenBackup(blob),morning);
+  assert.deepEqual(restored.plant,garden);
+  assert.equal(relocateGraduate(restored.plant,'snake',to,from).graduates[0].slot,from);
+});

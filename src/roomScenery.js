@@ -1,3 +1,5 @@
+import {drawGlasshouse,drawShoji} from './greenhouseArt.js';
+import {GREENHOUSE} from './greenhouseLayout.js';
 import {placesFor} from './gardenLayout.js';
 export {placesFor} from './gardenLayout.js';
 // The apartment is one 800 × 320 game world. All scenery is drawn from live,
@@ -148,8 +150,79 @@ function paintPlanes(ctx,roomX,light,above,below){
     ctx.fillStyle=shade;ctx.fillRect(roomX,BASE_HEIGHT,BASE_WIDTH,below);
   }
 }
+// Three depths of trees leave sky visible above the rear benches. Branches and
+// foliage are fixed to the landscape, so camera captures and day/night use one view.
+function greenhouseTrees(b){
+  const {r,l,p,o}=b;
+  r(0,142,400,43,'#83977e');
+  for(let i=-1;i<33;i++){
+    const x=i*13+hash(i+711)%6,tip=85+hash(i+216)%39;
+    const needles=i%3?'#91aa95':'#9cb39e';
+    for(let k=0;k<4;k++){
+      const y=tip+k*8,w=4+k*2;
+      p([x,y,x-w,y+13,x-3,y+12,x-w-1,y+16,x+w,y+15,x+w-2,y+10],needles);
+    }
+    r(x,tip+37,2,19,'#889b86');
+  }
+  function cedar(x,floor,height,width){
+    const top=floor-height;
+    r(x-1,top+height*.18,3,height*.82,'#637465');
+    for(let tier=0;tier<6;tier++){
+      const y=top+height*tier*.12,half=width*(.20+tier*.14),h=height*(.19+tier*.009);
+      p([x-1,y,x-half*.5,y+h*.58,x-half,y+h*.78,x-half*.7,y+h*.77,
+         x-half*1.12,y+h,x-2,y+h*.87,x+half*.48,y+h,x+half,y+h*.91,
+         x+half*.68,y+h*.69,x+half*.83,y+h*.69,x+2,y+h*.24],'#698978');
+      l(x-2,y+h*.38,x-half*.86,y+h*.79,'#849d82',2);
+    }
+  }
+  for(const tree of [[12,155,97,20],[41,151,74,18],[80,151,56,14],[114,153,67,15],
+    [153,153,51,14],[201,154,55,15],[229,154,66,13],[273,152,84,19],[310,151,73,16],[379,156,103,21]])
+    cedar(...tree);
+
+  function maple(x,base,h,w,seed){
+    const y=base-h;
+    p([x-4,base,x-2,y+h*.4,x+2,y+h*.26,x+3,y+h*.61,x+5,base],'#655f4c');
+    l(x-2,base-5,x,y+h*.43,'#8a8162',2);
+    for(const [j,[dx,dy]] of [[-.76,.49],[-.49,.25],[.06,.10],[.55,.24],[.83,.45],[-.14,.37],[.42,.52]].entries()){
+      const cx=x+dx*w,cy=y+dy*h;
+      l(x+1,base-h*.35,cx,cy,'#686a53',3);
+      l(cx,cy+7,cx+w*.12,cy-4,'#77795f',2);
+      // Overlapping stepped clusters keep the crown broken up at pixel scale.
+      const mass=seed+j*19;
+      for(let n=0;n<9;n++){
+        const xx=cx+(hash(mass+n*3)%29-14)*w/64,yy=cy+(hash(mass+n*7)%19-9)*h/104;
+        const radius=w*(.19+(hash(mass+n)%9)*.009);
+        o(xx,yy,radius,radius*.63,'#597c61');
+        o(xx-2,yy-3,radius*.85,radius*.51,n%3===0?'#78915e':'#718e65');
+        if(n%2===0){r(xx-4,yy-5,4,2,'#9aa16c');r(xx+3,yy-2,2,1,'#91a174');}
+      }
+    }
+  }
+  maple(57,167,84,33,119);
+  maple(341,167,91,37,71);
+  maple(-5,178,144,62,43);
+  maple(399,179,133,57,31);
+}
+
+export function paintGreenhouse(ctx,light,above,below){
+  const b=tools(ctx,palette(light.day,light.warmth));
+  drawGlasshouse(b,above,below,()=>{
+    const tones=skyFor(light.hour);
+    ctx.fillStyle=css(tones[0]);ctx.fillRect(0,-above,400,above+180);
+    ctx.save();ctx.translate(0,-41);ctx.scale(2,1.98);
+    const skyBrush=tools(ctx,c=>c);
+    skyField(skyBrush,200,114,light,false,tones);
+    clouds(skyBrush,200,0,false,tones);
+    ctx.restore();
+    greenhouseTrees(b);
+  });
+}
 export function drawRoomDepth(canvas,index,light,above){
   const ctx=canvas.getContext('2d');if(!ctx)return;
+  if(index===GREENHOUSE){
+    ctx.save();ctx.translate(0,above);paintGreenhouse(ctx,light,above,canvas.height-BASE_HEIGHT-above);ctx.restore();
+    return;
+  }
   const roomX=index*BASE_WIDTH;
   ctx.clearRect(0,0,canvas.width,canvas.height);
   ctx.save();ctx.translate(-roomX,above);
@@ -310,9 +383,9 @@ function makeBuffer(ctx,w,h) {
   if(surface){surface.width=w;surface.height=h;}
   return surface;
 }
-function viewOutside(ctx,raw,x,y,w,h,L,moment,studio,drift){
+function viewOutside(ctx,raw,x,y,w,h,L,moment,studio,drift,withMaple=true){
   ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.translate(x,y);
-  const tones=skyFor(L.hour), key=Math.floor(L.hour*60)+':'+Math.round(L.day*60);
+  const tones=skyFor(L.hour), key=Math.floor(L.hour*60)+':'+Math.round(L.day*60)+':'+w+'x'+h;
   let slot;
   if(ctx.canvas){
     if(!outdoorCache.has(ctx.canvas))outdoorCache.set(ctx.canvas,[{},{}]);
@@ -338,7 +411,7 @@ function viewOutside(ctx,raw,x,y,w,h,L,moment,studio,drift){
   ctx.restore();
   swallows(raw,w,moment,L,tones);
   const leafFrame=moment?1+(Math.floor(moment/390)%10):0;
-  layer('maple'+leafFrame,brush=>maple(brush,w,leafFrame*390,studio,tones));
+  if(withMaple)layer('maple'+leafFrame,brush=>maple(brush,w,leafFrame*390,studio,tones));
   ctx.restore();
 }
 
@@ -1287,7 +1360,7 @@ const furnitureBounds=[
   [[4,29,309,204],[120,236,157,48]],
   [[406,56,101,174],[496,82,284,180]],
 ];
-function furniture(ctx,b,day,warmth,panel,front) {
+function furniture(ctx,b,day,warmth,panel,front,studioDoor=false) {
   function paint(target,brush) {
     if(!panel && !front){bookcase(brush);sofa(brush);}
     else if(!panel)coffee(brush);
@@ -1295,11 +1368,11 @@ function furniture(ctx,b,day,warmth,panel,front) {
     else{
       target.save();target.translate(0,12);
       studioDesk(brush);
-      target.restore();easel(brush);
+      target.restore();target.save();if(studioDoor)target.translate(-24,0);easel(brush);target.restore();
     }
   }
   if(!ctx.canvas){paint(ctx,b);return;}
-  const tintKey=Math.round(day*64)*65+Math.round(warmth*64);
+  const tintKey=(Math.round(day*64)*65+Math.round(warmth*64))*2+Number(studioDoor);
   let cache=furnishingLayers.get(ctx.canvas);
   if(!cache||cache.key!==tintKey) {
     cache={key:tintKey,buffers:[[],[]]};furnishingLayers.set(ctx.canvas,cache);
@@ -1337,7 +1410,7 @@ function placeOccupant(ctx,draw,panel,slot,overhang=0) {
  * drawOccupant(slot,panel) callback paints in panel-local coordinates, in depth
  * order. A numeric slot identifies a plant and 'cat' identifies the sofa seat.
  */
-export function drawScenery(ctx,{view=0,outsideOffset=0,light={},time=0,reducedMotion=false,drawOccupant,drawKeepsake,occupantOverhang,hasOccupant,separatePlanes=false,above=0,below=0}={}){
+export function drawScenery(ctx,{view=0,studioDoor=false,doorOpening=0,outsideOffset=0,light={},time=0,reducedMotion=false,drawOccupant,drawKeepsake,occupantOverhang,hasOccupant,separatePlanes=false,above=0,below=0}={}){
   if(!ctx)return;
   const day=clamp(Number.isFinite(light.day)?light.day:1),warmth=clamp(Number.isFinite(light.warmth)?light.warmth:0);
   const hour=Number.isFinite(light.hour)?((light.hour%24)+24)%24:12;
@@ -1363,17 +1436,18 @@ export function drawScenery(ctx,{view=0,outsideOffset=0,light={},time=0,reducedM
     const drift=reducedMotion?0:Math.round(Math.max(-8,Math.min(8,outsideOffset)));
     if(panel)casement(ctx,b,raw,508,45,181,96,L,clock,true,drift);
     else casement(ctx,b,raw,113,41,202,96,L,clock,false,drift);
+    if(panel && studioDoor)drawShoji(ctx,b,doorOpening);
     const paintLayer=layer=>placesFor(panel).forEach((spot,i)=>{
       if((spot.behindTable?'back-floor':spot.layer)===layer && (!hasOccupant || hasOccupant(i)))placeOccupant(ctx,drawOccupant,panel,i,occupantOverhang?.(i));
     });
     paintLayer('window');
     if(!panel)lamp(ctx,b,raw,day);
-    furniture(ctx,b,day,warmth,panel,false);
+    furniture(ctx,b,day,warmth,panel,false,studioDoor);
     if(!panel)placeOccupant(ctx,drawKeepsake,panel,'jar');
     paintLayer('shelf');
     if(!panel)placeOccupant(ctx,drawOccupant,panel,'cat');
     paintLayer('back-floor');
-    furniture(ctx,b,day,warmth,panel,true);
+    furniture(ctx,b,day,warmth,panel,true,studioDoor);
     if(panel)placeOccupant(ctx,drawKeepsake,panel,'book');
     paintLayer('table');
     if(panel)paintLayer('stool');

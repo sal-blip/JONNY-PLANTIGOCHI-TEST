@@ -29,3 +29,24 @@ test('moving forward on the projected floor increases scale in wide and tall roo
     }
   }
 });
+
+test('greenhouse side benches converge on the glazing horizon and scale pots by depth',()=>{
+  const spots=placesFor('greenhouse');
+  const spot=key=>spots.find(s=>s.key===key);
+  for(let tier=0;tier<3;tier++){
+    const back=spot('back-'+tier+'-0');
+    assert.equal(back.size,surfaceScale.window);
+    assert.equal(spot('entrance-left-'+tier+'-0').size,surfaceScale.window*1.6);
+    const farX=81+tier*5;
+    for(let i=0;i<3;i++){
+      const left=spot('left-'+tier+'-'+i),right=spot('right-'+tier+'-'+i);
+      const depth=1+.6*(i+.5)/3;
+      assert.ok(Math.abs(left.size-surfaceScale.window*depth)<1e-10);
+      assert.equal(left.size,right.size);
+      assert.ok(Math.abs((left.x+right.x)*400-400)<=1);
+      assert.equal(left.baseY,right.baseY);
+      assert.ok(Math.abs(left.x*400-(200+(farX-200)*depth))<=.51);
+      assert.ok(Math.abs(left.baseY-(122+(back.baseY-122)*depth))<=.51);
+    }
+  }
+});

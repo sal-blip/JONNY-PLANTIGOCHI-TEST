@@ -1,0 +1,67 @@
+"""Reach the greenhouse through the studio, furnish a bench, and revisit the saved room."""
+import os
+from pathlib import Path
+from playwright.sync_api import expect, sync_playwright
+from dew_lesson import READ_PLANT, sprout_fixture
+from scene_music import SEED_SETUP, context_for, taps
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path='/usr/bin/chromium')
+    ctx, url, blank = context_for(browser, str(Path('dist').resolve()))
+    page = ctx.new_page()
+    page.set_default_timeout(8000)
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    plant = sprout_fixture()['plant']
+    for key in ('tutorial','sproutDebut','sproutBurstPending','dewLesson'):
+        plant.pop(key,None)
+    life = plant['gardenLife']
+    life.update(balance=200, visit={'date':life['day'],'streak':1,'claimed':True,'shown':True})
+    for i,(species,slot) in enumerate([
+        ('snake-plant','back-0-0'),('moth-orchid','back-0-4'),
+        ('monkey-tail-cactus','left-0-1'),('queen-anthurium','right-1-1'),
+        ('snake-plant','left-2-2'),('golden-pothos','back-1-2'),
+        ('bird-of-paradise','entrance-left-0-0'),('moth-orchid','entrance-right-1-1')
+    ]):
+        plant['graduates'].append(dict(id=f'bench-{i}',name=species,species=species,source='shop',
+            generation=1,plantedAt=1,movedAt=2,slot='greenhouse/'+slot))
+    page.goto(blank)
+    page.evaluate(SEED_SETUP,plant)
+    page.goto(url)
+    def capture(name):
+        if folder:=os.getenv('GARDEN_SCREENSHOTS'):
+            Path(folder).mkdir(exist_ok=True,parents=True)
+            page.screenshot(path=Path(folder)/(name+'.png'))
+    taps(page,'Open garden','Next room')
+    capture('studio-door')
+    page.emulate_media(reduced_motion='no-preference')
+    taps(page,'Enter greenhouse')
+    expect(page.locator('.greenhouse-curtain')).to_be_hidden()
+    expect(page.get_by_role('img',name='Greenhouse with glass walls',exact=False)).to_be_visible()
+    expect(page.locator('.greenhouse-curtain')).to_be_hidden()
+    capture('greenhouse')
+    taps(page,'Plant studio','Open iSEED','Shop','Maneki-neko · 30 coins','Buy','Enter greenhouse')
+    expect(page.locator('.greenhouse-curtain')).to_be_hidden()
+    expect(page.locator('[data-destination]')).to_have_count(40)
+    taps(page,'Place at Lower entrance bench, left, spot 2','Buy for 30 coins')
+    expect(page.get_by_role('button',name='Maneki-neko · Lower entrance bench, left, spot 2')).to_be_visible()
+    page.reload()
+    taps(page,'Open garden','Next room','Enter greenhouse','Maneki-neko · Lower entrance bench, left, spot 2',
+         'Move to another spot','Plant studio','Place at Studio stool','Place here')
+    saved=page.evaluate(READ_PLANT)
+    assert saved['gardenLife']['balance']==170
+    assert next(i['slot'] for i in saved['gardenLife']['items'] if i['sku']=='neko')=='1/stool'
+    taps(page,'Enter greenhouse','Open iSEED','Share')
+    expect(page.get_by_role('heading',name='Greenhouse')).to_be_visible()
+    taps(page,'Take photo','Open captured photos')
+    expect(page.get_by_alt_text('Selected garden photo')).to_be_visible()
+    assert not errors,errors
+    if os.getenv('GARDEN_SCREENSHOTS'):
+        night=page.evaluate("() => {const d=new Date();d.setHours(21,30,0,0);return d.toISOString()}")
+        page.clock.set_fixed_time(night)
+        page.reload()
+        taps(page,'Open garden','Next room','Enter greenhouse')
+        expect(page.get_by_role('button',name='Plant studio',exact=True)).to_be_visible()
+        expect(page.locator('.greenhouse-curtain')).to_be_hidden()
+        capture('greenhouse-night')
+    print('Passed greenhouse entry, return, bench placement, reload, cross-door move and camera.')
