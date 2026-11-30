@@ -77,9 +77,10 @@ A movable item keeps its authored proportions. Its supporting surface determines
 | Coffee table | 0.94× |
 | Freestanding display tables | 1.00× |
 | Living room floor | 0.90× to 1.45× from the sofa to the front row |
-| Studio floor | 0.91× to 1.12× by projected contact point |
+| Studio stool | 0.96× |
+| Studio floor | 1.00×, 1.12×, 1.21×, 1.33× and 1.45× from back to front |
 
-Add plant and pot addresses to the room layout. Keep saved numeric and named addresses stable. For a decorative spot, select its supporting surface from the same scale table. For floor art and hit targets use the places projected with the current extra floor height; portrait can reverse the depth order of the two front studio spots. Paint farther floor objects first. A carried plant takes the destination’s scale over a valid spot and its source scale between destinations. Postcards use their own wide room projection. [Placement geometry](../../src/gardenLayout.js) · [Decor and frame geometry](../../src/roomShopArt.js)
+Add plant and pot addresses to the room layout. Keep saved numeric and named addresses stable. For a decorative spot, select its supporting surface from the same scale table. For floor art and hit targets use the places projected with the current extra floor height. In each studio the shelves have four spots, the cabinet three, the sill seven, the desk three, the stool one and the floor twenty-seven. The right of the desk is reserved for the Leaf Book and brush cup. Paint farther floor objects first. A carried plant takes the destination’s scale over a valid spot and its source scale between destinations. Postcards use their own wide room projection. [Placement geometry](../../src/gardenLayout.js) · [Decor and frame geometry](../../src/roomShopArt.js)
 
 Shop portraits retain individual framing for readability. **Compare garden sizes** draws every catalog item beside the same terracotta pot at windowsill scale. Use the real room renderer for comparison so nursery proportions, pot and foliage stay together. Review a new SKU in its portrait, comparison view, actual placement preview and saved room. For tall or trailing plants check shelf clearance in every pot and inspect the postcard. Shelf boards can obscure tall leaves. Open tables and desks allow foliage to rise above their surface. [Geometry tests](../../tests/gardenScale.test.js) · [Shop comparison walkthrough](../../tests/browser/shop_scale.py) · [Garden walkthrough](../../tests/browser/garden_resolution.py)
 

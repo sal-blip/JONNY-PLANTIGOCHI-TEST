@@ -4,21 +4,14 @@ const ORIGINAL_PLACES=6;
 const VIEWS_PER_SUITE=2;
 // Perspective belongs to the supporting furniture. Shelf clearance is tight
 // on the lower bookcase, so every tier uses the same conservative scale.
-export const surfaceScale=Object.freeze({shelf:.72,window:.80,coffeeTable:.94,desk:.86,displayStand:1});
+export const surfaceScale=Object.freeze({shelf:.72,window:.80,coffeeTable:.94,desk:.86,stool:.96,displayStand:1});
 
-function floorScale(contactY,extraFloor){
-  if(contactY<=287)return .91+.15*Math.max(0,(contactY-256)/31);
-  // Use the extended floor on tall screens; the two front anchors can switch order.
-  const nearest=306+.57*extraFloor;
-  return 1.06+.06*Math.min(1,(contactY-287)/(nearest-287));
+// Each row shares a contact line. Keep legacy slot keys when adding neighbors.
+function row(layer,y,clip,entries,front=0){
+  return entries.map(([key,name,x])=>[key,name,x,y,layer,clip,front]);
 }
-
-// Each furniture row is centered on its usable surface. Keys already present
-// in saved gardens (including the two former decor-only mounts) stay stable.
 const living=[];
-function livingRow(layer,y,clip,entries,front=0){
-  for(const [key,name,x] of entries)living.push([key,name,x,y,layer,clip,front]);
-}
+const livingRow=(...args)=>living.push(...row(...args));
 livingRow('shelf',46,[10,0,99,48],[
   ['bookcase-top-left','Bookcase top, beside the basket',56],['decor-bookcase','Bookcase top',81],
 ]);
@@ -50,29 +43,45 @@ livingRow('floor',309,null,[
   ['front-3','Front floor, third spot',167],['front-4','Front floor, fourth spot',231],
   ['front-right','Front right floor',295],['front-6','Far right front floor',359],
 ],.42);
-// Preserve the array positions of the six original numeric places for scenery callers.
-living.sort((a,b)=>(typeof a[0]==='number'?a[0]:6)-(typeof b[0]==='number'?b[0]:6));
-const rows=[living,[
-    [0,'Upper studio shelf',43,80,'shelf',[18,32,94,82]],
-    [1,'Lower studio shelf',61,129,'shelf',[23,88,96,131]],
-    [2,'Studio cabinet',50,180,'shelf',[12,137,89,182]],
-    [3,'Studio windowsill',235,143,'window',[117,52,284,145]],
-    [4,'Drawing desk',150,196,'table',[105,0,281,199]],
-    [5,'Beside the easel',316,290,'floor'],
-    ['window-left','Left end of the studio windowsill',137,143,'window',[117,52,284,145]],
-    ['window-middle','Center of the studio windowsill',187,143,'window',[117,52,284,145]],
-    ['desk-end','Center of the drawing desk',197,196,'table',[105,0,281,199]],
-    ['cabinet-floor','Floor by the studio cabinet',57,256,'floor'],
-    ['front-left','Front left studio floor',74,303,'floor',null,.57],
-    ['front-right','Front right studio floor',253,306,'floor',null,.39],
-  ]
+const studio=[
+  ...row('shelf',80,[17,30,96,82],[[0,'Upper studio shelf',35],['upper-right','Upper studio shelf, right',68]]),
+  ...row('shelf',129,[20,91,99,131],[[1,'Lower studio shelf',76],['lower-left','Lower studio shelf, left',43]]),
+  ...row('shelf',180,[9,136,94,182],[
+    ['decor-cabinet','Left end of studio cabinet',21],[2,'Studio cabinet',51],['cabinet-right','Right end of studio cabinet',81],
+  ]),
+  ...row('window',143,[108,45,289,145],[
+    ['window-left','Left end of the studio windowsill',123],['window-2','Studio windowsill, second spot',148],
+    ['window-3','Studio windowsill, third spot',173],['window-middle','Center of the studio windowsill',198],
+    ['window-5','Studio windowsill, fifth spot',223],[3,'Studio windowsill',248],['decor-sill','Right studio windowsill',273],
+  ]),
+  ...row('table',196,[104,0,218,199],[
+    ['desk-left','Left end of the drawing desk',120],[4,'Drawing desk',147],['desk-end','Center of the drawing desk',174],
+  ]),
+  ...row('stool',230,null,[['stool','Studio stool',203]]),
+  ...row('floor',248,null,[['cabinet-floor','Floor by the studio cabinet',30],['desk-floor','Floor by the desk leg',102],[5,'Beside the easel',295]]),
 ];
-// All objects on a living-room floor line have the same physical scale on
-// every screen. Portrait height adds space between the two foreground rows.
-const livingFloorSize=new Map([[226,.90],[248,1.00],[268,1.12],[287,1.27],[309,1.45]]);
+// Center successive rows on the run of open floor marked in the studio.
+for(const [key,name,y,front,xs] of [
+  ['rug-edge','Studio rug edge',268,.04,[85,128,171,214,257,300]],
+  ['middle-floor','Middle studio floor',279,.14,[96,143,190,237,284,331]],
+  ['near-floor','Near studio floor',293,.26,[70,123,176,229,282,335]],
+  ['front','Front studio floor',309,.42,[44,106,168,230,292,354]],
+]){
+  studio.push(...row('floor',y,null,xs.map((x,i)=>{
+    if(key==='front' && i===0)return ['front-left','Front left studio floor',x];
+    if(key==='front' && i===4)return ['front-right','Front right studio floor',x];
+    return [key+'-'+(i+1),name+', spot '+(i+1),x];
+  }),front));
+}
+// Scenery callers index the original six numeric places directly.
+const rows=[living,studio].map(room=>room.sort((a,b)=>(typeof a[0]==='number'?a[0]:6)-(typeof b[0]==='number'?b[0]:6)));
+const floorSizes=[
+  new Map([[226,.90],[248,1.00],[268,1.12],[287,1.27],[309,1.45]]),
+  new Map([[248,1.00],[268,1.12],[279,1.21],[293,1.33],[309,1.45]]),
+];
 const places=rows.map((room,index)=>room.map(([key,name,x,y,layer,clip,front=0])=>{
   const surface=layer==='table'?(index===0?'coffeeTable':'desk'):layer;
-  const size=layer==='floor'?(index===0?livingFloorSize.get(y):floorScale(y,0)):surfaceScale[surface];
+  const size=layer==='floor'?floorSizes[index].get(y):surfaceScale[surface];
   return {key,name,x:x/400,y:y/320,baseY:y,size,layer,clip,front,behindTable:index===0 && layer==='floor' && y<238};
 }));
 export function placesFor(view,extraFloor=0){
@@ -81,7 +90,7 @@ export function placesFor(view,extraFloor=0){
   return room.map(spot=>{
     if(spot.layer!=='floor')return spot;
     const baseY=spot.baseY+spot.front*extraFloor;
-    return {...spot,baseY,size:view%2?floorScale(baseY,extraFloor):spot.size};
+    return {...spot,baseY};
   });
 }
 export const slotFor=(view,spot)=>typeof spot.key==='number'?view*ORIGINAL_PLACES+spot.key:view+'/'+spot.key;

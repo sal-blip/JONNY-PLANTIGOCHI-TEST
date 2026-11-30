@@ -59,7 +59,7 @@ export default function RoomView({stage,index,onScreen,running,ambient=false,wor
   const decor=decorPlaces(index).filter(spot=>!spot.shared);
   const [sharedPhotos,setSharedPhotos]=useState(null);
   useEffect(()=>{
-    if(!onScreen || index%2 || !shopItems.some(i=>i.photo)){
+    if(!onScreen || !shopItems.some(i=>i.photo)){
       setSharedPhotos(null);
       return;
     }

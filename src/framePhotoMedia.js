@@ -38,7 +38,7 @@ export async function prepareRoomPhotos(items,view,sharedOnly=false){
   const photos=new Map();
   const dedicated=sharedOnly?[]:decorPlaces(view).filter(p=>!p.shared).map(p=>p.slot);
   await Promise.all(items.map(async item=>{
-    if(!item.photo || !(view%2===0 && viewForSlot(item.slot)===view || dedicated.includes(item.slot)))return;
+    if(!item.photo || !(viewForSlot(item.slot)===view || dedicated.includes(item.slot)))return;
     const photo=item.photo,original=photo.originalId?acquireFrameOriginal(photo.originalId):null;
     try{
       const image=(original && await loadImage(await original.ready)) || await loadImage(photo.src);
