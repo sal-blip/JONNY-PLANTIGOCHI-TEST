@@ -7,20 +7,27 @@ export function projectGreenhouse([x,y],depth){
 }
 const frontDepth=1.6;
 const benches=[];
+// Depth is measured out from the wall. Placement uses each tread's midpoint.
+const tierDepths=[{side:10,across:8},{side:28,across:16},{side:48,across:24}];
 for(const [tier,label] of ['Upper','Middle','Lower'].entries()){
   const y=146+tier*26;
-  benches.push({wall:'Back',tier,label,a:[86,y],b:[314,y],near:1,far:1,count:6});
+  const depth=tierDepths[tier];
+  const insideEdge=76+depth.side;
+  const backY=y-4+depth.across/2;
+  benches.push({wall:'Back',tier,label,a:[insideEdge,backY],b:[400-insideEdge,backY],
+    halfWidth:depth.across/2,near:1,far:1,count:6});
   for(const wall of ['Left','Right']){
-    const x=81+tier*5;
+    const x=76+depth.side/2;
     const a=[wall==='Left'?x:400-x,y];
-    benches.push({wall,tier,label,a,b:projectGreenhouse(a,frontDepth),far:1,near:frontDepth,count:3});
+    benches.push({wall,tier,label,a,b:projectGreenhouse(a,frontDepth),halfWidth:depth.side/2,far:1,near:frontDepth,count:3});
   }
 }
 // Two runs on the entrance wall leave a central opening into the aisle.
 for(const [tier,label] of ['Upper','Middle','Lower'].entries()){
-  const y=274+tier*19,front=.43+tier*.055;
+  const halfWidth=tierDepths[tier].across/2;
+  const y=274+tier*19+4-halfWidth,front=.43+tier*.055;
   for(const [wing,start,end] of [['left',3,128],['right',272,397]]){
-    benches.push({wall:'Entrance',wing,tier,label,a:[start,y],b:[end,y],front,far:frontDepth,near:frontDepth,count:2});
+    benches.push({wall:'Entrance',wing,tier,label,a:[start,y],b:[end,y],halfWidth,front,far:frontDepth,near:frontDepth,count:2});
   }
 }
 export const greenhouseBenches=benches;

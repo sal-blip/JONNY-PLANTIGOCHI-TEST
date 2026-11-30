@@ -30,16 +30,16 @@ export function drawShoji(ctx,{r,l,p,o},opening){
 }
 
 function bench({r,l,p},b){
-  const [x,y]=b.a,[u,v]=b.b;
+  const [x,y]=b.a,[u,v]=b.b,half=b.halfWidth;
   for(const t of [.09,.50,.92]){
     const fx=Math.round(x+(u-x)*t),fy=Math.round(y+(v-y)*t);
     r(fx,fy+2,3,13,'#4b5650');l(fx+1,fy+11,fx+8,fy+4,'#697566');
     r(fx,fy+3,1,9,'#8e9680');
   }
-  p([x,y-4,u,v-4,u,v+4,x,y+4],'#b39465');
-  l(x,y-4,u,v-4,'#e2cda0');l(x,y,u,v,'#987749');
-  l(x,y+4,u,v+4,'#785f43',3);l(x,y+4,u,v+4,'#c3a478');
-  for(let i=0;i<7;i++){const t=(i+.5)/7;r(x+(u-x)*t,y+(v-y)*t+5,1,1,'#6d604c');}
+  p([x,y-half,u,v-half,u,v+half,x,y+half],'#b39465');
+  l(x,y-half,u,v-half,'#e2cda0');for(let z=-half+4;z<half;z+=4)l(x,y+z,u,v+z,'#987749');
+  l(x,y+half,u,v+half,'#785f43',3);l(x,y+half,u,v+half,'#c3a478');
+  for(let i=0;i<7;i++){const t=(i+.5)/7;r(x+(u-x)*t,y+(v-y)*t+half+1,1,1,'#6d604c');}
 }
 
 function sideBench({r,l,p},shelf){
@@ -49,7 +49,7 @@ function sideBench({r,l,p},shelf){
   function point(offset,depth,drop=0){
     return projectGreenhouse([shelf.a[0]+sign*offset,shelf.a[1]+drop],depth);
   }
-  const far=shelf.far,near=shelf.near,half=5;
+  const far=shelf.far,near=shelf.near,half=shelf.halfWidth;
   for(const d of [1.09,1.35,1.54]){
     const bracket=point(-half,d,9);
     l(...point(-half,d),...bracket,'#53655a',2);
@@ -58,8 +58,9 @@ function sideBench({r,l,p},shelf){
   p([...point(-half,far),...point(-half,near),...point(half,near),...point(half,far)],'#c7ab7b');
   p([...point(half,far),...point(half,near),...point(half,near,3),...point(half,far,3)],'#866846');
   p([...point(-half,near),...point(half,near),...point(half,near,3),...point(-half,near,3)],'#99754e');
-  for(const offset of [-half,-1,half])
-    l(...point(offset,far),...point(offset,near),offset===-1?'#a78a60':'#e3c99d');
+  for(let offset=-half+4;offset<half-1;offset+=5)
+    l(...point(offset,far),...point(offset,near),'#a78a60');
+  for(const edge of [-half,half])l(...point(edge,far),...point(edge,near),'#e3c99d');
   for(const d of [1.09,1.35,1.54])r(...point(half,d,1.6),1,1,'#624f3c');
 }
 

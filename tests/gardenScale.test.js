@@ -37,7 +37,7 @@ test('greenhouse side benches converge on the glazing horizon and scale pots by 
     const back=spot('back-'+tier+'-0');
     assert.equal(back.size,surfaceScale.window);
     assert.equal(spot('entrance-left-'+tier+'-0').size,surfaceScale.window*1.6);
-    const farX=81+tier*5;
+    const farX=[81,90,100][tier];
     for(let i=0;i<3;i++){
       const left=spot('left-'+tier+'-'+i),right=spot('right-'+tier+'-'+i);
       const depth=1+.6*(i+.5)/3;
@@ -46,7 +46,7 @@ test('greenhouse side benches converge on the glazing horizon and scale pots by 
       assert.ok(Math.abs((left.x+right.x)*400-400)<=1);
       assert.equal(left.baseY,right.baseY);
       assert.ok(Math.abs(left.x*400-(200+(farX-200)*depth))<=.51);
-      assert.ok(Math.abs(left.baseY-(122+(back.baseY-122)*depth))<=.51);
+      assert.ok(Math.abs(left.baseY-(122+(146+tier*26-122)*depth))<=.51);
     }
   }
 });
