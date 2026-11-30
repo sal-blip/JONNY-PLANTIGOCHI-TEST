@@ -19,6 +19,7 @@ import {drawPottedPlant} from './roomPlant.js';
 import {allGardenViews,GREENHOUSE,gardenViews,slotFor,viewForSlot,speciesName,viewName} from './gardenLayout.js';
 import RoomView from './RoomView.jsx';
 
+import {drawStudioPassage} from './roomScenery.js';
 import {studioPassageWidth} from './greenhouseArt.js';
 
 const passage=studioPassageWidth/ROOM_WIDTH;
@@ -335,19 +336,28 @@ const Collector=forwardRef(function Collector({active,backdropVisible=false,reco
       cameraCenter.current=(el.scrollLeft+el.clientWidth/2)/camera.current;
     }
   }
-  async function passDoor(slideDoor){
+  async function passDoor(){
     if(crossing.current || busy || pending.current)return;
     crossing.current=true;
     const veil=curtain.current,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
     veil.style.opacity='0';veil.hidden=false;
     try{
       if(!inGreenhouse && !reduce){
+        const passageCanvas=stage.current.querySelector('.studio-passage canvas');
+        if(!passageCanvas)return;
+        // Frame one glazed corner at the same eye level as the studio.
+        const region={x:58,y:20,w:80,h:256};
+        const view=document.createElement('canvas');
+        view.width=region.w;view.height=region.h;
+        const plants=placesFor(GREENHOUSE).map(spot=>collection.get(slotFor(GREENHOUSE,spot)));
+        drawRoom(view,{region,roomIndex:GREENHOUSE,hour,plants,shopItems:items,time:performance.now()});
+        const light=roomLight(hour),above=roomCeilingHeight(worldHeight);
         const start=performance.now();
         await new Promise(resolve=>{
           function slide(now){
-            const progress=Math.min(1,(now-start)/300);
+            const progress=Math.min(1,(now-start)/430);
             if(!mounted.current){resolve();return;}
-            slideDoor(progress*progress*(3-2*progress));
+            drawStudioPassage(passageCanvas,light,above,progress*progress*(3-2*progress),view);
             if(progress<1)requestAnimationFrame(slide);else resolve();
           }
           requestAnimationFrame(slide);
@@ -657,10 +667,14 @@ const Collector=forwardRef(function Collector({active,backdropVisible=false,reco
     if(stage.current.hasPointerCapture(e.pointerId))stage.current.releasePointerCapture(e.pointerId);
     if(g.mode==='pan' && !cancelled){
       const el=stage.current,dx=e.clientX-g.x,duration=e.timeStamp-g.started;
-      const quickSwipe=!placing && Math.abs(dx)>=36 && Math.abs(dx)>1.35*Math.abs(e.clientY-g.y)
+      const quickSwipe=Math.abs(dx)>=36 && Math.abs(dx)>1.35*Math.abs(e.clientY-g.y)
         && g.firstMotion-g.started<=160 && duration<=350 && e.timeStamp-g.lastMotion<=110
         && Math.abs(dx)>=duration*.32;
-      if(quickSwipe){
+      const throughDoor=inGreenhouse?dx>0:dx<0 && Math.abs(g.left-roomLeft(doorway))<=camera.current*.10;
+      if(quickSwipe && throughDoor && !gardenTour && !guidingPot){
+        el.scrollLeft=g.left;
+        void passDoor();
+      }else if(quickSwipe && !placing){
         // Use the actual camera position at touch-down, even between scroll renders.
         const {previous,next}=neighbors(g.left);
         const destination=dx<0?next:previous;

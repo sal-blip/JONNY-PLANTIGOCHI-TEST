@@ -8,11 +8,12 @@ function wallPoint(u,y){
   const scale=1/(1-u/240);
   return [cornerX+u*scale,eyeY+(y-eyeY)*scale];
 }
-const farJamb=5,nearJamb=47;
+// Equal projected wall margins on either side of the opening.
+const farJamb=28,nearJamb=70;
 const farX=wallPoint(farJamb,0)[0],nearX=wallPoint(nearJamb,0)[0];
 export const shojiTarget={x:(farX+nearX)/2,y:131,w:nearX-farX,h:149};
 
-export function drawShoji(ctx,{p},opening){
+export function drawShoji(ctx,{p},opening,greenhouseView){
   function board(start,top,end,bottom,color){
     p([...wallPoint(start,top),...wallPoint(end,top),...wallPoint(end,bottom),...wallPoint(start,bottom)],color);
   }
@@ -27,17 +28,16 @@ export function drawShoji(ctx,{p},opening){
   board(0,33,1.4,208,'#ab997b');
   const top=57,bottom=209;
   board(farJamb-2,top-4,nearJamb+2,bottom+2,'#6a5040');
-  board(farJamb,top,nearJamb,bottom,'#9fbbac');
-  board(farJamb,134,nearJamb,bottom,'#82977c');
-  for(const [u,y] of [[10,111],[22,125],[38,105]]){
-    board(u,y,u+2,179,'#68735d');
-    p([...wallPoint(u-5,y+13),...wallPoint(u+1,y-9),...wallPoint(u+6,y+12)],'#718d73');
-  }
-  board(farJamb,183,nearJamb,bottom,'#aea58a');
   const aperture=[wallPoint(farJamb,top),wallPoint(nearJamb,top),wallPoint(nearJamb,bottom),wallPoint(farJamb,bottom)];
   ctx.save();ctx.beginPath();ctx.moveTo(...aperture[0]);
   for(const point of aperture.slice(1))ctx.lineTo(...point);
   ctx.closePath();ctx.clip();
+  if(greenhouseView){
+    // Look straight through the angled jamb. Only the sliding panel moves.
+    const upper=aperture[1][1],lower=aperture[2][1];
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(greenhouseView,farX,upper,nearX-farX,lower-upper);
+  }
   const panel=farJamb+opening*39;
   board(panel,top,panel+42,bottom,'#987153');
   board(panel+2,top+3,panel+40,179,'#eee4c9');

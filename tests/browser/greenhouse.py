@@ -45,6 +45,21 @@ with sync_playwright() as pw:
     }""")
     capture('studio-door')
     page.emulate_media(reduced_motion='no-preference')
+    # The doorway is centered on the projected side wall (native x=30..160).
+    passage=page.locator('.studio-passage').bounding_box()
+    bounds=door.bounding_box()
+    center=(bounds['x']+bounds['width']/2-passage['x'])/passage['width']
+    assert abs(center-95/160)<.015,center
+
+    # A second left swipe enters; a right swipe returns to the same framing.
+    swipe(page,(290,108),(150,108))
+    expect(page.get_by_role('button',name='Plant studio',exact=True)).to_be_visible()
+    expect(page.locator('.greenhouse-curtain')).to_be_hidden()
+    swipe(page,(110,370),(250,370))
+    expect(door).to_be_visible()
+    expect(page.locator('.greenhouse-curtain')).to_be_hidden()
+    assert abs(door.bounding_box()['x']-bounds['x'])<=1
+
     # Tap near the recessed pull on the near jamb at phone scale.
     bounds=door.bounding_box()
     door.tap(position={'x':bounds['width']*.82,'y':bounds['height']*.57})
@@ -73,7 +88,9 @@ with sync_playwright() as pw:
     expect(page.get_by_role('button',name='Maneki-neko · Lower entrance bench, left, spot 2')).to_be_visible()
     page.reload()
     taps(page,'Open garden','Next room','Next room','Enter greenhouse','Maneki-neko · Lower entrance bench, left, spot 2',
-         'Move to another spot','Plant studio','Place at Studio stool','Place here')
+         'Move to another spot')
+    swipe(page,(110,370),(250,370))
+    taps(page,'Place at Studio stool','Place here')
     saved=page.evaluate(READ_PLANT)
     assert saved['gardenLife']['balance']==170
     assert next(i['slot'] for i in saved['gardenLife']['items'] if i['sku']=='neko')=='1/stool'

@@ -52,11 +52,8 @@ export default function RoomView({stage,index,frameIndex=index,onDoor,onScreen,r
   const above=roomCeilingHeight(worldHeight);
   const scene=useRef(null);
   const annex=useRef(null),woodland=useRef(null);
-  function slideDoor(progress){
-    if(annex.current)drawStudioPassage(annex.current,roomLight(hour),above,progress);
-  }
   useLayoutEffect(()=>{
-    if(onScreen && annex.current)slideDoor(0);
+    if(onScreen && annex.current)drawStudioPassage(annex.current,roomLight(hour),above);
   },[hour,above,worldHeight,onScreen]);
   function paintWoodland(time){
     if(!woodland.current)return;
@@ -234,7 +231,7 @@ export default function RoomView({stage,index,frameIndex=index,onDoor,onScreen,r
       <canvas ref={annex} width={studioPassageWidth} height={worldHeight} aria-hidden="true"/>
       {running && onDoor && <div className="room-interior" style={{top:100*above/worldHeight+'%',height:100*ROOM_HEIGHT/worldHeight+'%'}}>
         <button className="place-target scene-target" type="button" aria-label="Enter greenhouse" title="Enter greenhouse"
-          data-greenhouse-door="" data-scene-object="" disabled={blocked} onClick={()=>onDoor(slideDoor)}
+          data-greenhouse-door="" data-scene-object="" disabled={blocked} onClick={onDoor}
           style={{left:100*(shojiTarget.x-shojiTarget.w/2)/studioPassageWidth+'%',width:100*shojiTarget.w/studioPassageWidth+'%',
             top:100*(shojiTarget.y-shojiTarget.h/2)/ROOM_HEIGHT+'%',height:100*shojiTarget.h/ROOM_HEIGHT+'%'}}/>
       </div>}

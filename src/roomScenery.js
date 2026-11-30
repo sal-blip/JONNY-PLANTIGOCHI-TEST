@@ -222,12 +222,12 @@ export function paintGreenhouse(ctx,light,above,below,time=0){
 }
 
 // The studio and its passage share the same floorboards and ceiling height.
-export function drawStudioPassage(canvas,light,above,opening){
+export function drawStudioPassage(canvas,light,above,opening=0,greenhouseView=null){
   const ctx=canvas.getContext('2d'),b=tools(ctx,palette(light.day,light.warmth));
   ctx.save();ctx.translate(0,above);
   paintPlanes(ctx,0,light,above,canvas.height-BASE_HEIGHT-above);
   structure(ctx,b,light.day,light.warmth,light.hour,0);
-  drawShoji(ctx,b,opening);
+  drawShoji(ctx,b,opening,greenhouseView);
   ctx.restore();
 }
 
