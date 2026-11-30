@@ -19,6 +19,13 @@ import {drawPottedPlant} from './roomPlant.js';
 import {allGardenViews,GREENHOUSE,gardenViews,slotFor,viewForSlot,speciesName,viewName} from './gardenLayout.js';
 import RoomView from './RoomView.jsx';
 
+import {studioPassageWidth} from './greenhouseArt.js';
+
+const passage=studioPassageWidth/ROOM_WIDTH;
+const doorway='studio-doorway';
+const roomOf=stop=>stop===doorway?1:stop;
+const frameStart=room=>room>=2?room+passage:room;
+const stopName=stop=>stop===doorway?'Greenhouse entrance':viewName(stop);
 const restingZoom=1.08;
 const focusZoom=1.32,assetZoom=2.8;
 const clamp=(v,max)=>Math.min(max,Math.max(0,v));
@@ -44,6 +51,11 @@ const Collector=forwardRef(function Collector({active,backdropVisible=false,reco
   const [inGreenhouse,setInGreenhouse]=useState(false);
   const curtain=useRef(null),crossing=useRef(false);
   const count=inGreenhouse?1:gardenViews(graduates);
+  const stops=useMemo(()=>{
+    const rooms=Array.from({length:count},(_,i)=>i);
+    if(!inGreenhouse && count>=2)rooms.splice(2,0,doorway);
+    return rooms;
+  },[count,inGreenhouse]);
   const [room,setRoom]=useState(0);
   const page=clamp(room,count-1);
   const currentView=inGreenhouse?GREENHOUSE:page;
@@ -126,25 +138,32 @@ const Collector=forwardRef(function Collector({active,backdropVisible=false,reco
     drawPottedPlant(ctx,{x:56,y:94,size:spot.size,rasterScale:detailScale,plant:inHand,potSku:pot?.sku,bare:carry.repot,night:1-roomLight(hour).day,reducedMotion:true,selected:true});
   },[Boolean(ghost),Boolean(hoverPlacement),inHand,hour,sourcePot,detailScale,worldHeight,dropOver,carry?.from,carry?.repot]);
 
+  function roomAt(position){
+    if(inGreenhouse)return 0;
+    if(position>=2 && position<2+passage)return 1;
+    const logical=position>=2+passage?position-passage:position;
+    return clamp(Math.floor(logical),count-1);
+  }
+  function neighbors(left){
+    return {
+      previous:stops.findLast(stop=>roomLeft(stop)<left-2)??null,
+      next:stops.find(stop=>roomLeft(stop)>left+2)??null
+    };
+  }
   function readCamera(){
     const el=stage.current,frame=camera.current;
     if(!el || !frame)return;
-    const first=clamp(Math.floor(el.scrollLeft/frame),count-1);
-    const last=clamp(Math.floor((el.scrollLeft+el.clientWidth-1)/frame),count-1);
+    const first=roomAt(el.scrollLeft/frame);
+    const last=roomAt((el.scrollLeft+el.clientWidth-1)/frame);
     setVisible(old=>old[0]===first && old[1]===last?old:[first,last]);
     const center=el.scrollLeft+el.clientWidth/2;
-    const nearest=clamp(Math.floor(center/frame),count-1);
+    const nearest=roomAt(center/frame);
     if(el.scrollWidth>el.clientWidth)setRoom(nearest);
-    // During a partial swipe the nearest room can itself be the return destination.
-    const offset=center-(nearest+.5)*frame;
-    const previous=offset>1?nearest:nearest-1;
-    const next=offset< -1?nearest:nearest+1;
-    const back=previous>=0 && el.scrollLeft>1?previous:null;
-    const forward=next<count && el.scrollWidth-el.clientWidth-el.scrollLeft>1?next:null;
+    const {previous:back,next:forward}=neighbors(el.scrollLeft);
     const arrival=pendingArrival.current;
     if(arrival!==null && Math.abs(el.scrollLeft-roomLeft(arrival))<=1){
       pendingArrival.current=null;
-      onRoomVisit?.(arrival);
+      onRoomVisit?.(roomOf(arrival));
     }
     setRoomLinks(old=>old.previous===back && old.next===forward?old:{previous:back,next:forward});
   }
@@ -204,7 +223,7 @@ const Collector=forwardRef(function Collector({active,backdropVisible=false,reco
     if(!el?.classList.contains('inspecting'))return;
     const view=el.parentElement.getBoundingClientRect();
     const crops={};
-    stage.current.querySelectorAll('.room-frame').forEach((frame,index)=>{
+    stage.current.querySelectorAll('.room-frame').forEach(frame=>{
       const rect=frame.getBoundingClientRect();
       const unit=rect.width/ROOM_WIDTH;
       if(!unit || rect.right<=view.left || rect.left>=view.right)return;
@@ -216,7 +235,7 @@ const Collector=forwardRef(function Collector({active,backdropVisible=false,reco
       const h=clamp(Math.ceil((view.bottom-rect.top)/unit)+2,worldHeight)-y;
       if(w<=0 || h<=0)return;
       const scale=Math.min(unit*(window.devicePixelRatio||1),4096/w,4096/h,Math.sqrt(4000000/(w*h)));
-      if(scale>detailScale)crops[index]={x,y,w,h,scale};
+      if(scale>detailScale)crops[frame.dataset.roomIndex]={x,y,w,h,scale};
     });
     setFocusCrops(crops);
   }
@@ -281,14 +300,18 @@ const Collector=forwardRef(function Collector({active,backdropVisible=false,reco
   },[panel,active,globalMenuOpen,itemId,worldHeight]);
   function roomLeft(n){
     const el=stage.current;
-    return clamp((n+.5)*camera.current-el.clientWidth/2,el.scrollWidth-el.clientWidth);
+    const frame=camera.current;
+    if(n===doorway)return clamp((2+passage)*frame-el.clientWidth,el.scrollWidth-el.clientWidth);
+    let left=(frameStart(n)+.5)*frame-el.clientWidth/2;
+    if(n===1)left=Math.min(left,2*frame-el.clientWidth);
+    return clamp(left,el.scrollWidth-el.clientWidth);
   }
   function travel(n,instant=false){
     if(n===null || !camera.current)return;
     relax();
-    const target=clamp(n,count-1),el=stage.current;
+    const target=n,el=stage.current;
     setCat(false);setSlot(null);setPreview(null);setNotice('');setDropOver(null);
-    setRoom(target);
+    setRoom(roomOf(target));
     pendingArrival.current=instant || placing?null:target;
     el.scrollTo({left:roomLeft(target),
       behavior:instant || matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
@@ -296,12 +319,21 @@ const Collector=forwardRef(function Collector({active,backdropVisible=false,reco
   }
   function goToView(view){
     const entering=view===GREENHOUSE;
-    if(entering===inGreenhouse){if(!entering)travel(view,true);return;}
+    if(entering===inGreenhouse){if(!entering){
+      const el=stage.current;
+      el.scrollLeft=roomLeft(view);
+      cameraCenter.current=(el.scrollLeft+el.clientWidth/2)/camera.current;
+    }return;}
     relax();setCat(false);setSlot(null);setPreview(null);setDropOver(null);setNotice('');
     const frame=entering?0:view;
     pendingArrival.current=null;
-    cameraCenter.current=frame+.5;
-    flushSync(()=>{setRoom(frame);setInGreenhouse(entering);});
+    cameraCenter.current=frameStart(roomOf(frame))+.5;
+    flushSync(()=>{setRoom(roomOf(frame));setInGreenhouse(entering);});
+    if(!entering){
+      const el=stage.current;
+      el.scrollLeft=roomLeft(view);
+      cameraCenter.current=(el.scrollLeft+el.clientWidth/2)/camera.current;
+    }
   }
   async function passDoor(slideDoor){
     if(crossing.current || busy || pending.current)return;
@@ -325,7 +357,7 @@ const Collector=forwardRef(function Collector({active,backdropVisible=false,reco
       if(!reduce)await veil.animate([{opacity:0},{opacity:1}],{duration:250,easing:'ease-in'}).finished;
       if(!mounted.current)return;
       veil.style.opacity='1';
-      goToView(inGreenhouse?1:GREENHOUSE);
+      goToView(inGreenhouse?doorway:GREENHOUSE);
       const focus=stage.current.closest('.collector').querySelector(inGreenhouse?'[data-greenhouse-door]':'[data-leave-greenhouse]');
       focus?.focus({preventScroll:true});
       if(!reduce)await veil.animate([{opacity:1},{opacity:0}],{duration:420,easing:'ease-out'}).finished;
@@ -630,12 +662,13 @@ const Collector=forwardRef(function Collector({active,backdropVisible=false,reco
         && Math.abs(dx)>=duration*.32;
       if(quickSwipe){
         // Use the actual camera position at touch-down, even between scroll renders.
-        const frame=camera.current,origin=(g.left+el.clientWidth/2)/frame-.5;
-        const rounding=2/frame;
-        travel(dx<0?Math.floor(origin+rounding)+1:Math.ceil(origin-rounding)-1);
+        const {previous,next}=neighbors(g.left);
+        const destination=dx<0?next:previous;
+        if(destination!==null)travel(destination);
+        else el.scrollLeft=g.left-dx;
       }else{
         el.scrollLeft=g.left-dx;
-        if(!placing)onRoomVisit?.(clamp(Math.floor((el.scrollLeft+el.clientWidth/2)/camera.current),count-1));
+        if(!placing)onRoomVisit?.(roomAt((el.scrollLeft+el.clientWidth/2)/camera.current));
       }
     }else if(g.mode==='plant'){
       const dest=cancelled?null:hit(e.clientX,e.clientY);
@@ -698,8 +731,8 @@ const Collector=forwardRef(function Collector({active,backdropVisible=false,reco
         if(e.detail===0 && target){const r=target.getBoundingClientRect();inspect(r.left+r.width/2,r.top+r.height/2);}
         else inspect(e.clientX,e.clientY);
       }}>
-      <div className="room-strip" style={{'--rooms':count}}>
-        {Object.keys(potted).map(k=><RoomView stage={stage} key={inGreenhouse?GREENHOUSE:k} frameIndex={+k} index={inGreenhouse?GREENHOUSE:+k} onDoor={guidingPot?null:passDoor} onScreen={detailScale>0 && +k>=visible[0] && +k<=visible[1]} running={active && !gardenTour} ambient={backdropVisible || guidingPot || Boolean(gardenTour)} worldHeight={worldHeight} detailScale={detailScale} crop={focusCrops?.[k]} plants={potted[k]} hour={hour}
+      <div className="room-strip" style={{'--rooms':inGreenhouse?1:count+passage}}>
+        {Object.keys(potted).map(k=><RoomView stage={stage} key={inGreenhouse?GREENHOUSE:k} frameIndex={frameStart(+k)} index={inGreenhouse?GREENHOUSE:+k} onDoor={guidingPot?null:passDoor} onScreen={detailScale>0 && +k>=visible[0] && +k<=visible[1]} running={active && !gardenTour} ambient={backdropVisible || guidingPot || Boolean(gardenTour)} worldHeight={worldHeight} detailScale={detailScale} crop={focusCrops?.[k]} plants={potted[k]} hour={hour}
           garden={plant} playingItemId={playingRecordId} shopItems={sceneItems} shopMove={shopMove} inspectItem={inspectItem} panelOpen={Boolean(panel || globalMenuOpen)} openKeepsake={openKeepsake} jarProgress={jarProgress} leafCount={plant.book.length} placing={placing} busy={busy} carry={carry} hoverPlacement={hoverPlacement} dragging={Boolean(ghost)} selected={dropOver??slot} choose={choose} cat={cat?.index===+k?cat:null} petCat={onCat}/>)}
       </div>
     </div></div>
@@ -718,18 +751,18 @@ const Collector=forwardRef(function Collector({active,backdropVisible=false,reco
       </button>}
       {!placing && !panel && !message && <nav className="room-navigation" aria-label="Garden rooms">
         <SwipeCue data-room-direction="left" aria-label="Previous room" disabled={roomLinks.previous===null}
-          hint={roomLinks.previous===null?undefined:viewName(roomLinks.previous)} onClick={()=>travel(roomLinks.previous)}/>
+          hint={roomLinks.previous===null?undefined:stopName(roomLinks.previous)} onClick={()=>travel(roomLinks.previous)}/>
         <SwipeCue data-room-direction="right" aria-label="Next room" disabled={roomLinks.next===null}
-          hint={roomLinks.next===null?undefined:viewName(roomLinks.next)} onClick={()=>travel(roomLinks.next)}/>
+          hint={roomLinks.next===null?undefined:stopName(roomLinks.next)} onClick={()=>travel(roomLinks.next)}/>
       </nav>}
       {message && <div className={placing?"room-hint room-placement":"room-hint"}>
         {guidingPot?<GuideChat className="placement-guide" cue={available?(preview?'confirm-pot-'+preview.slot:'place-pot'):null}>
           <p>{busy?(purchaseState==='retrying'?'Still waiting for storage. Trying again…':'Saving your pot on this device…'):notice || (preview?placeName(preview.slot)+'. Buy here, or tap another circle.':'Tap a circle to try a spot. Drag to look around.')}</p>
         </GuideChat>:<span role="status">{message}</span>}
         {placing && <div className="placement-actions">
-          <button aria-label="Previous placement room" disabled={busy || page===0} onClick={()=>travel(page-1)}><ChevronLeft aria-hidden="true"/></button>
+          <button aria-label="Previous placement room" disabled={busy || roomLinks.previous===null} onClick={()=>travel(roomLinks.previous)}><ChevronLeft aria-hidden="true"/></button>
           <span>{inGreenhouse?'Greenhouse':(page+1)+' / '+count}</span>
-          <button aria-label="Next placement room" disabled={busy || page===count-1} onClick={()=>travel(page+1)}><ChevronRight aria-hidden="true"/></button>
+          <button aria-label="Next placement room" disabled={busy || roomLinks.next===null} onClick={()=>travel(roomLinks.next)}><ChevronRight aria-hidden="true"/></button>
           {!guidingPot && <button disabled={busy} onClick={cancelPlacement}>Cancel</button>}
         </div>}
         {shopMove && preview && catalog[shopMove.sku].kind==='pot' && collection.has(preview.slot) &&

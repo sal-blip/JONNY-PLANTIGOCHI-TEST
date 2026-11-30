@@ -152,7 +152,7 @@ function paintPlanes(ctx,roomX,light,above,below){
 }
 // Three depths of trees leave sky visible above the rear benches. Branches and
 // foliage are fixed to the landscape, so camera captures and day/night use one view.
-function greenhouseTrees(b){
+function greenhouseTrees(b,time){
   const {r,l,p,o}=b;
   r(0,142,400,43,'#83977e');
   for(let i=-1;i<33;i++){
@@ -184,7 +184,8 @@ function greenhouseTrees(b){
     p([x-4,base,x-2,y+h*.4,x+2,y+h*.26,x+3,y+h*.61,x+5,base],'#655f4c');
     l(x-2,base-5,x,y+h*.43,'#8a8162',2);
     for(const [j,[dx,dy]] of [[-.76,.49],[-.49,.25],[.06,.10],[.55,.24],[.83,.45],[-.14,.37],[.42,.52]].entries()){
-      const cx=x+dx*w,cy=y+dy*h;
+      const sway=Math.sin(time/1700+seed*.15+j*.55)*(1-dy)*2.8;
+      const cx=x+dx*w+sway,cy=y+dy*h;
       l(x+1,base-h*.35,cx,cy,'#686a53',3);
       l(cx,cy+7,cx+w*.12,cy-4,'#77795f',2);
       // Overlapping stepped clusters keep the crown broken up at pixel scale.
@@ -204,23 +205,39 @@ function greenhouseTrees(b){
   maple(399,179,133,57,31);
 }
 
-export function paintGreenhouse(ctx,light,above,below){
+export function paintGreenhouseView(ctx,light,above,time){
   const b=tools(ctx,palette(light.day,light.warmth));
-  drawGlasshouse(b,above,below,()=>{
-    const tones=skyFor(light.hour);
-    ctx.fillStyle=css(tones[0]);ctx.fillRect(0,-above,400,above+180);
-    ctx.save();ctx.translate(0,-41);ctx.scale(2,1.98);
-    const skyBrush=tools(ctx,c=>c);
-    skyField(skyBrush,200,114,light,false,tones);
-    clouds(skyBrush,200,0,false,tones);
-    ctx.restore();
-    greenhouseTrees(b);
-  });
+  const tones=skyFor(light.hour);
+  ctx.fillStyle=css(tones[0]);ctx.fillRect(0,-above,400,above+180);
+  ctx.save();ctx.translate(0,-41);ctx.scale(2,1.98);
+  const skyBrush=tools(ctx,c=>c);
+  skyField(skyBrush,200,114,light,false,tones);
+  clouds(skyBrush,200,time,false,tones);
+  ctx.restore();
+  greenhouseTrees(b,time);
 }
+export function paintGreenhouse(ctx,light,above,below,time=0){
+  paintGreenhouseView(ctx,light,above,time);
+  drawGlasshouse(tools(ctx,palette(light.day,light.warmth)),above,below);
+}
+
+// The studio and its passage share the same floorboards and ceiling height.
+export function drawStudioPassage(canvas,light,above,opening){
+  const ctx=canvas.getContext('2d'),b=tools(ctx,palette(light.day,light.warmth));
+  ctx.save();ctx.translate(0,above);
+  paintPlanes(ctx,0,light,above,canvas.height-BASE_HEIGHT-above);
+  structure(ctx,b,light.day,light.warmth,light.hour,0);
+  drawShoji(ctx,b,opening);
+  ctx.restore();
+}
+
 export function drawRoomDepth(canvas,index,light,above){
   const ctx=canvas.getContext('2d');if(!ctx)return;
   if(index===GREENHOUSE){
-    ctx.save();ctx.translate(0,above);paintGreenhouse(ctx,light,above,canvas.height-BASE_HEIGHT-above);ctx.restore();
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.save();ctx.translate(0,above);
+    drawGlasshouse(tools(ctx,palette(light.day,light.warmth)),above,canvas.height-BASE_HEIGHT-above);
+    ctx.restore();
     return;
   }
   const roomX=index*BASE_WIDTH;
@@ -1410,7 +1427,7 @@ function placeOccupant(ctx,draw,panel,slot,overhang=0) {
  * drawOccupant(slot,panel) callback paints in panel-local coordinates, in depth
  * order. A numeric slot identifies a plant and 'cat' identifies the sofa seat.
  */
-export function drawScenery(ctx,{view=0,studioDoor=false,doorOpening=0,outsideOffset=0,light={},time=0,reducedMotion=false,drawOccupant,drawKeepsake,occupantOverhang,hasOccupant,separatePlanes=false,above=0,below=0}={}){
+export function drawScenery(ctx,{view=0,studioDoor=false,outsideOffset=0,light={},time=0,reducedMotion=false,drawOccupant,drawKeepsake,occupantOverhang,hasOccupant,separatePlanes=false,above=0,below=0}={}){
   if(!ctx)return;
   const day=clamp(Number.isFinite(light.day)?light.day:1),warmth=clamp(Number.isFinite(light.warmth)?light.warmth:0);
   const hour=Number.isFinite(light.hour)?((light.hour%24)+24)%24:12;
@@ -1436,7 +1453,6 @@ export function drawScenery(ctx,{view=0,studioDoor=false,doorOpening=0,outsideOf
     const drift=reducedMotion?0:Math.round(Math.max(-8,Math.min(8,outsideOffset)));
     if(panel)casement(ctx,b,raw,508,45,181,96,L,clock,true,drift);
     else casement(ctx,b,raw,113,41,202,96,L,clock,false,drift);
-    if(panel && studioDoor)drawShoji(ctx,b,doorOpening);
     const paintLayer=layer=>placesFor(panel).forEach((spot,i)=>{
       if((spot.behindTable?'back-floor':spot.layer)===layer && (!hasOccupant || hasOccupant(i)))placeOccupant(ctx,drawOccupant,panel,i,occupantOverhang?.(i));
     });

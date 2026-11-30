@@ -19,7 +19,7 @@ export function roomLight(hour) {
 }
 
 export function drawRoom(canvas,{
-  hour,doorOpening=0,plants=[],outsideOffset=0,roomIndex=0,time=0,reducedMotion=false,awake=false,
+  hour,plants=[],outsideOffset=0,roomIndex=0,time=0,reducedMotion=false,awake=false,
   highlighted=-1,lifted=-1,hoverPlacement=null,leavePot=false,worldHeight=BASE_HEIGHT,above=0,separatePlanes=false,placing=false,
   jarProgress=null,leafCount=0,shopItems=[],playingItemId=null,photos,foregroundCanvas=null,region=null
 }={}) {
@@ -67,12 +67,12 @@ export function drawRoom(canvas,{
   }
   const decorOptions={night:1-light.day,highlighted,photos,playingItemId,time,reducedMotion,rasterScale:scale};
   if(view===GREENHOUSE){
-    if(!separatePlanes)paintGreenhouse(ctx,light,above,worldHeight-above-BASE_HEIGHT);
+    if(!separatePlanes)paintGreenhouse(ctx,light,above,worldHeight-above-BASE_HEIGHT,reducedMotion?0:time);
     for(const i of greenhousePaintOrder)drawOccupant(ctx,i);
     ctx.restore();
     return;
   }
-  drawScenery(ctx,{view,studioDoor:roomIndex===1,doorOpening,light,time,reducedMotion,outsideOffset,drawOccupant:slot=>drawOccupant(ctx,slot),drawKeepsake:paintKeepsake,
+  drawScenery(ctx,{view,studioDoor:roomIndex===1,light,time,reducedMotion,outsideOffset,drawOccupant:slot=>drawOccupant(ctx,slot),drawKeepsake:paintKeepsake,
     hasOccupant:i=>Boolean(plants[i] || occupants.has(slotFor(roomIndex,places[i])) || hoverPlacement?.slot===slotFor(roomIndex,places[i])),
     occupantOverhang:slot=>hasTrailingFoliage(hoverPlacement?.slot===slotFor(roomIndex,places[slot])?hoverPlacement.plant.species:plants[slot]?.species)?28:0,separatePlanes,above,below:worldHeight-above-BASE_HEIGHT});
   if(shopItems.length)drawRoomDecor(ctx,roomIndex,shopItems,{...decorOptions,standaloneOnly:true});

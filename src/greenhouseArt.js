@@ -2,13 +2,14 @@ import {greenhouseBenches,projectGreenhouse} from './greenhouseLayout.js';
 
 // The studio's back wall meets the right wall just beyond the easel. Project
 // every rail, pane and moving detail onto that wall about the same eye line.
-const cornerX=722,eyeY=119;
+export const studioPassageWidth=160;
+const cornerX=30,eyeY=119;
 function wallPoint(u,y){
   const scale=1/(1-u/240);
   return [cornerX+u*scale,eyeY+(y-eyeY)*scale];
 }
 const farJamb=5,nearJamb=47;
-const farX=wallPoint(farJamb,0)[0]-400,nearX=wallPoint(nearJamb,0)[0]-400;
+const farX=wallPoint(farJamb,0)[0],nearX=wallPoint(nearJamb,0)[0];
 export const shojiTarget={x:(farX+nearX)/2,y:131,w:nearX-farX,h:149};
 
 export function drawShoji(ctx,{p},opening){
@@ -17,11 +18,12 @@ export function drawShoji(ctx,{p},opening){
   }
   // Return the plaster, wainscot, ceiling rail and skirting down the right
   // wall. The horizontal back-wall molding visibly turns at the corner.
-  board(0,20,60,215,'#d7c6a5');
-  board(0,21,60,30,'#8b6a50');board(0,21,60,23,'#dfb986');
-  board(0,30,60,33,'#bb9e79');
-  board(0,168,60,211,'#9ca18c');board(0,168,60,172,'#858470');
-  board(0,208,60,215,'#866b51');board(0,208,60,210,'#c6aa7e');
+  const wallEnd=88; // Project past the right edge of the 160px passage.
+  board(0,20,wallEnd,215,'#d7c6a5');
+  board(0,21,wallEnd,30,'#8b6a50');board(0,21,wallEnd,23,'#dfb986');
+  board(0,30,wallEnd,33,'#bb9e79');
+  board(0,168,wallEnd,211,'#9ca18c');board(0,168,wallEnd,172,'#858470');
+  board(0,208,wallEnd,215,'#866b51');board(0,208,wallEnd,210,'#c6aa7e');
   board(0,33,1.4,208,'#ab997b');
   const top=57,bottom=209;
   board(farJamb-2,top-4,nearJamb+2,bottom+2,'#6a5040');
@@ -113,9 +115,8 @@ function wrapBench({r,l,p},back,left){
   for(let i=1;i<boards;i++)rail(wrap(i/boards),'#a78a60');
 }
 
-export function drawGlasshouse(b,above,below,paintView){
+export function drawGlasshouse(b,above,below){
   const {r,p,l,o}=b,top=-above,bottom=320+below;
-  paintView();
   const steel='#50665e',light='#bdc8ae',edge='#7a9080';
   function beam(x,y,u,v,n=3){
     l(x+1,y+1,u+1,v+1,steel,n);l(x,y,u,v,edge,n-1);l(x,y,u,v,light);

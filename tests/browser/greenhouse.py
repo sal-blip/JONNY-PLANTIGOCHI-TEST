@@ -33,23 +33,46 @@ with sync_playwright() as pw:
             Path(folder).mkdir(exist_ok=True,parents=True)
             page.screenshot(path=Path(folder)/(name+'.png'))
     taps(page,'Open garden','Next room')
+    door=page.get_by_role('button',name='Enter greenhouse',exact=True)
+    width=page.viewport_size['width']
+    assert door.bounding_box()['x']>=width
+    capture('studio-arrival')
+    from garden_tour import swipe
+    swipe(page,(290,108),(150,108))
+    page.wait_for_function("""() => {
+      const r=document.querySelector('[data-greenhouse-door]').getBoundingClientRect();
+      return r.left>0 && r.right<innerWidth-30;
+    }""")
     capture('studio-door')
     page.emulate_media(reduced_motion='no-preference')
     # Tap near the recessed pull on the near jamb at phone scale.
-    door=page.get_by_role('button',name='Enter greenhouse',exact=True)
     bounds=door.bounding_box()
     door.tap(position={'x':bounds['width']*.82,'y':bounds['height']*.57})
     expect(page.locator('.greenhouse-curtain')).to_be_hidden()
     expect(page.get_by_role('img',name='Greenhouse with glass walls',exact=False)).to_be_visible()
     expect(page.locator('.greenhouse-curtain')).to_be_hidden()
     capture('greenhouse')
-    taps(page,'Plant studio','Open iSEED','Shop','Maneki-neko · 30 coins','Buy','Enter greenhouse')
+    layers=page.locator('.room-frame .room-depth')
+    def pixels(layer):
+        return layers.nth(layer).evaluate("canvas=>canvas.toDataURL()")
+    view,structure=pixels(0),pixels(1)
+    page.wait_for_function("previous=>document.querySelector('.room-depth').toDataURL()!==previous",arg=view)
+    assert pixels(1)==structure
+    page.emulate_media(reduced_motion='reduce')
+    page.wait_for_timeout(200)
+    still=pixels(0)
+    page.wait_for_timeout(550)
+    assert pixels(0)==still
+    taps(page,'Plant studio')
+    bounds=door.bounding_box()
+    assert 0<bounds['x']<width-bounds['width']-30,bounds
+    taps(page,'Open iSEED','Shop','Maneki-neko · 30 coins','Buy','Enter greenhouse')
     expect(page.locator('.greenhouse-curtain')).to_be_hidden()
     expect(page.locator('[data-destination]')).to_have_count(40)
     taps(page,'Place at Lower entrance bench, left, spot 2','Buy for 30 coins')
     expect(page.get_by_role('button',name='Maneki-neko · Lower entrance bench, left, spot 2')).to_be_visible()
     page.reload()
-    taps(page,'Open garden','Next room','Enter greenhouse','Maneki-neko · Lower entrance bench, left, spot 2',
+    taps(page,'Open garden','Next room','Next room','Enter greenhouse','Maneki-neko · Lower entrance bench, left, spot 2',
          'Move to another spot','Plant studio','Place at Studio stool','Place here')
     saved=page.evaluate(READ_PLANT)
     assert saved['gardenLife']['balance']==170
@@ -63,7 +86,7 @@ with sync_playwright() as pw:
         night=page.evaluate("() => {const d=new Date();d.setHours(21,30,0,0);return d.toISOString()}")
         page.clock.set_fixed_time(night)
         page.reload()
-        taps(page,'Open garden','Next room','Enter greenhouse')
+        taps(page,'Open garden','Next room','Next room','Enter greenhouse')
         expect(page.get_by_role('button',name='Plant studio',exact=True)).to_be_visible()
         expect(page.locator('.greenhouse-curtain')).to_be_hidden()
         capture('greenhouse-night')
