@@ -2,6 +2,12 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.69 · Continuous greenhouse benches
+
+All three tiers wrap around both rear corners, with the tap on the lower rim and 48 saved placements. [Phone view and corner detail](research/greenhouse-pass-04/benches.png)
+
+Game commit `2578759` shipped in Sites version 129 from `555710a9ba6ead3a6c03688fff198bfb3358e071`. Deployment `appgdep_6b0d9d3514848191825c0106c3ec9fd3` succeeded. The stepped-bench build shipped as 0.1.68 in Sites version 128. All 206 unit tests passed. Mobile Chromium checks covered placement, reloading, cross-door moves, camera capture and installed updates through both releases. The public module, HTML entry, release descriptor and service worker matched the production build. Physical phone testing is pending. [Public game](https://plantigochi-pocket-garden-mobile.salbasilone.chatgpt.site)
+
 ## Plantigochi 0.1.67 · More places in the living room
 
 Each living room has 41 shared spots for plants, pots, frames and decorations. The bookcase has two spots on each of its four levels, the sill has eight and the coffee table has five beside the teacup. Twenty floor spots spread across five depths. The windowsill keeps its existing scale. The closest row draws the same item about 81% larger than the sill. Saved addresses remain valid, including the older decoration mounts. [Placement and depth rules](interface-and-art.md#pot-and-plant-composition)
