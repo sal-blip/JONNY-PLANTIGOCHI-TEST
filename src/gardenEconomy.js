@@ -158,7 +158,7 @@ const textFits = (s,max)=>typeof s==='string' && s.trim().length>0 && s.length<=
 const unique = list=>new Set(list.map(item=>item.id)).size===list.length;
 function decorView(slot){
   const shared=viewForSlot(slot);
-  if(shared>=0 && shared%2===0)return shared;
+  if(shared>=0)return shared;
   if(typeof slot!=='string')return -1;
   const view=Number(slot.split('/')[0]);
   return integer(view) && decorPlaces(view).some(p=>p.slot===slot) ? view : -1;
@@ -206,7 +206,7 @@ export function itemSlotsFor(view,kind){
   const shared=placesFor(view).map(spot=>slotFor(view,spot));
   if(kind==='plant' || kind==='pot')return shared;
   const dedicated=decorPlaces(view).filter(spot=>!spot.shared).map(spot=>spot.slot);
-  return view%2===0 ? [...shared,...dedicated] : dedicated;
+  return [...shared,...dedicated];
 }
 export function canSetItem(plant,sku,slot,from=null) {
   const kind=catalog[sku]?.kind;

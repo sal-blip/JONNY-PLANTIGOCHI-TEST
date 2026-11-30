@@ -268,5 +268,27 @@ test('all living-room mounts accept indoor items and preserve occupancy through 
   assert.equal(moved.gardenLife.items.find(i=>i.id==='frame').slot,0);
   assert.deepEqual(readPlant(JSON.stringify(moved),morning),moved);
   assert.ok(canSetItem(moved,'snake-plant',front));
-  assert.equal(canSetItem(moved,'record','1/front-left'),false);
+  assert.equal(canSetItem(moved,'record','1/front-left'),true);
+});
+
+test('studio mounts support every indoor item, a framed photo move and reload',()=>{
+  const initial=checkIn(seed(),morning);
+  let garden={...initial,gardenLife:{...initial.gardenLife,balance:500}};
+  const mounts=itemSlotsFor(1,'plant');
+  assert.equal(mounts.length,45);
+  assert.equal(new Set(mounts).size,45);
+  for(const slot of mounts){
+    for(const sku of ['snake-plant','terra','oak','record','neko'])assert.ok(canSetItem(garden,sku,slot),sku+'/'+slot);
+  }
+  const from='1/decor-sill',to='1/stool',front='1/front-right';
+  garden=buy(garden,'oak','studio-frame',from);
+  const photo={src:'data:image/jpeg;base64,/9j/AA==',width:40,height:32,x:30,y:50};
+  garden=framePhoto(garden,'studio-frame',photo);
+  for(const [source,target] of [[from,to],[to,front]]){
+    garden=placeItem(garden,{id:'studio-frame',sku:'oak',from:source,slot:target,expected:destinationKey(garden,target)},morning);
+    assert.equal(canSetItem(garden,'snake-plant',target),false);
+    assert.equal(canSetItem(garden,'terra',source),true);
+  }
+  const saved=readPlant(JSON.stringify(garden),morning);
+  assert.deepEqual(saved.gardenLife.items,[{id:'studio-frame',sku:'oak',slot:front,photo}]);
 });

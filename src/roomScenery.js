@@ -1376,6 +1376,7 @@ export function drawScenery(ctx,{view=0,outsideOffset=0,light={},time=0,reducedM
     furniture(ctx,b,day,warmth,panel,true);
     if(panel)placeOccupant(ctx,drawKeepsake,panel,'book');
     paintLayer('table');
+    if(panel)paintLayer('stool');
     if(!reducedMotion)details(b,day,clock,panel);
   }
   ctx.restore();
