@@ -42,26 +42,45 @@ function bench({r,l,p},b){
   for(let i=0;i<7;i++){const t=(i+.5)/7;r(x+(u-x)*t,y+(v-y)*t+half+1,1,1,'#6d604c');}
 }
 
-function sideBench({r,l,p},shelf){
-  const right=shelf.wall==='Right',sign=right?-1:1;
-  // Cut a rectangular shelf in plan, then project the corners. The end cuts
-  // remain horizontal across the rack and the cedar boards widen towards us.
-  function point(offset,depth,drop=0){
-    return projectGreenhouse([shelf.a[0]+sign*offset,shelf.a[1]+drop],depth);
+// A tread is one U-shaped surface. Intersect each receding side board with
+// the matching horizontal back board, so even its grain turns both corners.
+function wrapBench({r,l,p},back,left){
+  const backHalf=back.halfWidth,sideHalf=left.halfWidth;
+  const height=left.a[1];
+  function wrap(fraction){
+    const x=left.a[0]-sideHalf+2*sideHalf*fraction;
+    const rearY=back.a[1]-backHalf+2*backHalf*fraction;
+    const cornerDepth=(rearY-122)/(height-122);
+    const tip=projectGreenhouse([x,height],left.near);
+    const corner=projectGreenhouse([x,height],cornerDepth);
+    return [tip,corner,[400-corner[0],corner[1]],[400-tip[0],tip[1]]];
   }
-  const far=shelf.far,near=shelf.near,half=shelf.halfWidth;
-  for(const d of [1.09,1.35,1.54]){
-    const bracket=point(-half,d,9);
-    l(...point(-half,d),...bracket,'#53655a',2);
-    l(...bracket,...point(half,d,2),'#6e8070',2);
+  function rail(points,color){
+    for(let i=1;i<points.length;i++)l(...points[i-1],...points[i],color);
   }
-  p([...point(-half,far),...point(-half,near),...point(half,near),...point(half,far)],'#c7ab7b');
-  p([...point(half,far),...point(half,near),...point(half,near,3),...point(half,far,3)],'#866846');
-  p([...point(-half,near),...point(half,near),...point(half,near,3),...point(-half,near,3)],'#99754e');
-  for(let offset=-half+4;offset<half-1;offset+=5)
-    l(...point(offset,far),...point(offset,near),'#a78a60');
-  for(const edge of [-half,half])l(...point(edge,far),...point(edge,near),'#e3c99d');
-  for(const d of [1.09,1.35,1.54])r(...point(half,d,1.6),1,1,'#624f3c');
+  function fascia(a,b,color){
+    p([...a,...b,b[0],b[1]+3,a[0],a[1]+3],color);
+  }
+  const outside=wrap(0),inside=wrap(1);
+  for(const x of [108,164,236,292]){
+    const y=inside[1][1];
+    r(x,y+2,3,12,'#4b5650');l(x+1,y+10,x+7,y+4,'#697566');
+  }
+  for(const depth of [1.32,1.53]){
+    const wall=projectGreenhouse([left.a[0]-sideHalf,height],depth);
+    const rim=projectGreenhouse([left.a[0]+sideHalf,height],depth);
+    for(const mirror of [false,true]){
+      const x=mirror?400-wall[0]:wall[0],tip=mirror?400-rim[0]:rim[0];
+      l(x,wall[1]+1,x,wall[1]+11,'#53655a',2);
+      l(x,wall[1]+11,tip,rim[1]+2,'#6e8070',2);
+    }
+  }
+  p([...outside.flat(),...inside.slice().reverse().flat()],'#c7ab7b');
+  for(let i=1;i<inside.length;i++)fascia(inside[i-1],inside[i],'#866846');
+  fascia(outside[0],inside[0],'#99754e');fascia(inside[3],outside[3],'#99754e');
+  rail(outside,'#e3c99d');rail(inside,'#e3c99d');
+  const boards=Math.round(2*backHalf/4);
+  for(let i=1;i<boards;i++)rail(wrap(i/boards),'#a78a60');
 }
 
 export function drawGlasshouse(b,above,below,paintView){
@@ -146,23 +165,24 @@ export function drawGlasshouse(b,above,below,paintView){
     l(x,y+2,u,v+2,'#68796b',3);l(x,y,u,v,'#84957b',3);l(x,y,u,v,'#bcc3a2');
   }
   for(const x of [77,109,159,239,289,324]){r(x,162,3,6,'#56685c');r(x+1,162,1,6,'#a6af96');}
-  for(const shelf of greenhouseBenches){
-    if(shelf.wall==='Entrance')continue;
-    if(shelf.wall==='Back'){
-      bench(b,{...shelf,b:[190,shelf.b[1]]});bench(b,{...shelf,a:[210,shelf.a[1]]});
-    }else sideBench(b,shelf);
+  for(const back of greenhouseBenches.filter(shelf=>shelf.wall==='Back')){
+    const left=greenhouseBenches.find(shelf=>shelf.wall==='Left' && shelf.tier===back.tier);
+    wrapBench(b,back,left);
   }
-  // The water station sits in a break between the two central bench places.
-  r(196,160,6,43,'#687769');r(197,160,2,42,'#acb59b');
-  r(192,172,18,4,'#796649');r(194,172,15,2,'#d4b57a');r(205,174,5,7,'#8f7951');
-  r(205,177,5,2,'#d8c193');r(197,166,3,7,'#8c7652');
-  o(198,166,5,3,'#795342');o(198,165,5,2,'#be7150');r(197,164,2,2,'#e9b082');
-  const hose=[[207,180],[207,197],[213,209],[211,219],[205,224],[192,226],[180,225],[177,222],[184,219],[202,217],[215,219],[218,223],[213,228],[193,231],[182,230]];
+  // The perimeter main feeds a tap on the apron of the lowest bench. The
+  // hose hangs into the aisle, leaving every shelf continuous behind it.
+  const lower=greenhouseBenches.find(shelf=>shelf.wall==='Back' && shelf.tier===2);
+  const tapY=lower.a[1]+lower.halfWidth+1;
+  r(194,tapY-1,10,5,'#766e54');r(196,tapY,10,2,'#d2b077');
+  r(203,tapY+1,4,5,'#967b50');r(196,tapY-5,2,5,'#987a52');
+  o(197,tapY-5,5,2,'#af684c');r(196,tapY-6,2,2,'#e7b083');
+  const hose=[[205,4],[206,12],[212,18],[210,22],[199,25],[184,25],[177,22],[182,19],
+    [199,17],[214,19],[218,23],[214,27],[195,30],[181,29]];
   for(let i=1;i<hose.length;i++){
     const [x,y]=hose[i-1],[u,v]=hose[i];
-    l(x,y+1,u,v+1,'#495d4e',3);l(x,y,u,v,'#76896a',2);
+    l(x,tapY+y+1,u,tapY+v+1,'#495d4e',3);l(x,tapY+y,u,tapY+v,'#76896a',2);
   }
-  r(178,228,6,3,'#a38858');
+  r(178,tapY+28,6,3,'#a38858');
   // Slotted drain at the center of the aisle.
   p([192,251,208,251,211,256,189,256],'#858679');
   for(let i=0;i<5;i++)l(193+i*3,252,192+i*3,254,'#525e55');
