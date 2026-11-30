@@ -35,7 +35,10 @@ with sync_playwright() as pw:
     taps(page,'Open garden','Next room')
     capture('studio-door')
     page.emulate_media(reduced_motion='no-preference')
-    taps(page,'Enter greenhouse')
+    # Tap near the recessed pull on the near jamb at phone scale.
+    door=page.get_by_role('button',name='Enter greenhouse',exact=True)
+    bounds=door.bounding_box()
+    door.tap(position={'x':bounds['width']*.82,'y':bounds['height']*.57})
     expect(page.locator('.greenhouse-curtain')).to_be_hidden()
     expect(page.get_by_role('img',name='Greenhouse with glass walls',exact=False)).to_be_visible()
     expect(page.locator('.greenhouse-curtain')).to_be_hidden()

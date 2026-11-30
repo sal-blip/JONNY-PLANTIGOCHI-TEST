@@ -161,7 +161,7 @@ Run `python tests/browser/pot_purchase.py http://localhost:5173` to test buying 
 
 ### Studio greenhouse
 
-Tap the shoji on the right wall of the first Plant studio to enter the square glasshouse. The studio return control works during placement, so a player can carry a plant, its pot or a decoration through the doorway. Both passages fade through black. Reduced motion switches rooms immediately. The iSEED camera includes the greenhouse after the studio.
+The studio skirting, shoji track and threshold turn the corner beside the easel. The paper panel slides along the projected wall, with its handle and lattice drawn in that same plane. Tap the shoji on the right wall of the first Plant studio to enter the square glasshouse. The studio return control works during placement, so a player can carry a plant, its pot or a decoration through the doorway. Both passages fade through black. Reduced motion switches rooms immediately. The iSEED camera includes the greenhouse after the studio.
 
 Each of the four walls has three cedar bench tiers along the low concrete base. Each tier wraps continuously from left to back to right. The tap attaches to the lower front rim. The middle and lower shelves extend successively farther into the aisle, with each pot anchored at the midpoint of its tread. The rear tiers each seat six items. The side tiers each seat three, with larger pots towards the viewer. Each entrance-wall tier seats two on each side of the central aisle. Its shelves extend into the extra portrait floor space. The water line follows the perimeter to a central tap and coiled hose. Outside the greenhouse, mixed cedars and maples surround the glass. The garden sky and local day/night colours light the trees. The hose is scenery.
 

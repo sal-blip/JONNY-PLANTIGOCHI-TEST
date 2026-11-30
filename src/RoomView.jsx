@@ -9,6 +9,7 @@ import {drawRoomDepth} from './roomScenery.js';
 import {hasTrailingFoliage} from './roomPlant.js';
 import {keepsakeFor} from './roomKeepsakes.js';
 import {GREENHOUSE,slotFor,speciesName,viewName} from './gardenLayout.js';
+import {shojiTarget} from './greenhouseArt.js';
 import './roomTargets.css';
 
 // Targets share the art's 400 × 320 coordinate system, including the extra
@@ -139,7 +140,7 @@ export default function RoomView({stage,index,frameIndex=index,onDoor,onScreen,r
     const swapping=shopMove.from!=null;
     return {exchange:true,label:(swapping?'Swap with ':'Replace ')+catalog[occupant.sku].name+' at '+name};
   }
-  if(index===1 && onDoor)targets.push({key:'greenhouse-door',focus:'greenhouse-door',x:365,y:129,w:41,h:148,
+  if(index===1 && onDoor)targets.push({key:'greenhouse-door',focus:'greenhouse-door',...shojiTarget,
     label:'Enter greenhouse',click:()=>onDoor(slideDoor),attrs:{'data-greenhouse-door':''}});
   if(object && openKeepsake && !placing){
     targets.push({key:object.id,focus:object.id,x:object.hitX,y:object.hitY,w:object.hitWidth,h:object.hitHeight,

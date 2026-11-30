@@ -1,32 +1,62 @@
 import {greenhouseBenches,projectGreenhouse} from './greenhouseLayout.js';
 
-export function drawShoji(ctx,{r,l,p,o},opening){
-  // The easel overlaps the far jamb. The paper light and recessed pull stay visible on its right.
-  const x=745,y=52;
-  r(x-3,y-3,46,165,'#6a5041');r(x-3,y-4,46,3,'#bc936b');
-  r(x,y,39,155,'#9fbbac');
-  r(x,y+86,39,69,'#8ba087');
-  for(const [dx,h] of [[6,64],[19,72],[31,55]]){
-    r(x+dx,y+h,2,122-h,'#6b7965');o(x+dx,y+h,6,12,'#78967d');
+// The studio's back wall meets the right wall just beyond the easel. Project
+// every rail, pane and moving detail onto that wall about the same eye line.
+const cornerX=722,eyeY=119;
+function wallPoint(u,y){
+  const scale=1/(1-u/240);
+  return [cornerX+u*scale,eyeY+(y-eyeY)*scale];
+}
+const farJamb=5,nearJamb=47;
+const farX=wallPoint(farJamb,0)[0]-400,nearX=wallPoint(nearJamb,0)[0]-400;
+export const shojiTarget={x:(farX+nearX)/2,y:131,w:nearX-farX,h:149};
+
+export function drawShoji(ctx,{p},opening){
+  function board(start,top,end,bottom,color){
+    p([...wallPoint(start,top),...wallPoint(end,top),...wallPoint(end,bottom),...wallPoint(start,bottom)],color);
   }
-  r(x,y+121,39,34,'#a49d84');
-  ctx.save();ctx.beginPath();ctx.rect(x,y,39,155);ctx.clip();
-  ctx.translate(Math.round(opening*35),0);
-  r(x,y,39,154,'#a47b54');r(x+2,y+3,35,149,'#efe2b8');
-  for(let col=0;col<3;col++)for(let row=0;row<7;row++){
-    const xx=x+3+11*col,yy=y+4+row*17;
-    r(xx,yy,10,16,(col+row)%3===0?'#f3e9cc':'#e6debf');
-    l(xx,yy,xx+9,yy,'#d9d2b4');l(xx,yy+16,xx+10,yy+16,'#a17d5c');
+  // Return the plaster, wainscot, ceiling rail and skirting down the right
+  // wall. The horizontal back-wall molding visibly turns at the corner.
+  board(0,20,60,215,'#d7c6a5');
+  board(0,21,60,30,'#8b6a50');board(0,21,60,23,'#dfb986');
+  board(0,30,60,33,'#bb9e79');
+  board(0,168,60,211,'#9ca18c');board(0,168,60,172,'#858470');
+  board(0,208,60,215,'#866b51');board(0,208,60,210,'#c6aa7e');
+  board(0,33,1.4,208,'#ab997b');
+  const top=57,bottom=209;
+  board(farJamb-2,top-4,nearJamb+2,bottom+2,'#6a5040');
+  board(farJamb,top,nearJamb,bottom,'#9fbbac');
+  board(farJamb,134,nearJamb,bottom,'#82977c');
+  for(const [u,y] of [[10,111],[22,125],[38,105]]){
+    board(u,y,u+2,179,'#68735d');
+    p([...wallPoint(u-5,y+13),...wallPoint(u+1,y-9),...wallPoint(u+6,y+12)],'#718d73');
   }
-  for(const xx of [x+2,x+13,x+24,x+35])r(xx,y+3,2,123,'#987454');
-  r(x+1,y+125,37,26,'#9f7857');r(x+4,y+128,31,18,'#bd9973');
-  for(let j=0;j<4;j++)r(x+5+j*8,y+129,1,16,'#aa815d');
-  r(x+32,y+84,4,14,'#654f42');r(x+33,y+85,2,11,'#463f37');
-  // A leaf on the brass finger plate marks the passage to the growing house.
-  r(x+23,y+67,12,11,'#b39560');r(x+24,y+68,10,9,'#e3cf96');
-  p([x+25,y+75,x+27,y+70,x+33,y+69,x+31,y+74], '#607653');
+  board(farJamb,183,nearJamb,bottom,'#aea58a');
+  const aperture=[wallPoint(farJamb,top),wallPoint(nearJamb,top),wallPoint(nearJamb,bottom),wallPoint(farJamb,bottom)];
+  ctx.save();ctx.beginPath();ctx.moveTo(...aperture[0]);
+  for(const point of aperture.slice(1))ctx.lineTo(...point);
+  ctx.closePath();ctx.clip();
+  const panel=farJamb+opening*39;
+  board(panel,top,panel+42,bottom,'#987153');
+  board(panel+2,top+3,panel+40,179,'#eee4c9');
+  for(let col=0;col<3;col++){
+    for(let row=0;row<7;row++){
+      const u=panel+3+col*12,y=top+4+row*17;
+      board(u,y,u+11,y+15,(row+col)%3===0?'#f7edd0':'#e7dec1');
+    }
+  }
+  for(const x of [2,14,26,39])board(panel+x,top+2,panel+x+1.6,179,'#936e50');
+  for(let y=top+20;y<180;y+=17)board(panel+2,y,panel+40,y+1.4,'#9b7959');
+  board(panel+3,183,panel+39,204,'#b9946e');
+  for(const x of [9,17,25,33])board(panel+x,185,panel+x+.8,202,'#aa835e');
+  board(panel+32,134,panel+37,148,'#d0b486');
+  board(panel+33,135,panel+36,147,'#594b3e');
+  board(panel+25,116,panel+37,127,'#d2ba83');
+  p([...wallPoint(panel+27,125),...wallPoint(panel+29,120),...wallPoint(panel+35,118),...wallPoint(panel+32,124)],'#617951');
   ctx.restore();
-  r(x-3,y+155,46,4,'#d6b387');r(x-2,y+157,45,1,'#846748');
+  board(farJamb-2,top-5,nearJamb+2,top-3,'#caa47a');
+  board(farJamb-2,bottom,nearJamb+2,bottom+4,'#d5b68a');
+  board(farJamb-2,bottom+2,nearJamb+2,bottom+3,'#85694e');
 }
 
 function bench({r,l,p},b){
