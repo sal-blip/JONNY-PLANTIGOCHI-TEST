@@ -2,6 +2,12 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.70 · Studio side entrance
+
+The greenhouse shoji sits in perspective beside the easel, with its panel sliding along the right wall. [Phone view and close-up](research/studio-side-door/phone-view.png)
+
+Game commit `f2e3ca8` shipped in public Sites version 130 from `bf7be49f1c142eb1fdb4b7895b294584ed655f2a`. Deployment `appgdep_6b0da0f391e08191ae822d9de78144c6` succeeded. All 206 unit tests passed. Mobile Chromium verified tapping the handle, entering and leaving with an item, taking a greenhouse photo, and updating from 0.1.69. The public release descriptor, HTML entry, JavaScript and service worker matched the checked build. Physical phone testing is pending.
+
 ## Plantigochi 0.1.69 · Continuous greenhouse benches
 
 All three tiers wrap around both rear corners, with the tap on the lower rim and 48 saved placements. [Phone view and corner detail](research/greenhouse-pass-04/benches.png)
