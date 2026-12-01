@@ -27,7 +27,7 @@ function phonePlacementError(plant,request){
 
 /** App owns the raised/lowered surface and current route. Keep its contents
  * mounted while lowered so journal forms, library articles and scrolling survive. */
-export function useGardenPhoneApps({page,open,plant,now,musicVolume,commit,beginPlacement,homePlant,roomRef,raised=true,playingRecordId,onSelectRecord,showEntry,onShowEntered}){
+export function useGardenPhoneApps({page,open,plant,now,musicVolume,playSample,commit,beginPlacement,homePlant,roomRef,raised=true,playingRecordId,onSelectRecord,showEntry,onShowEntered}){
   const [itemId,setItemId]=useState(null),[journal,setJournal]=useState(newJournalSession);
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState(null);
   const pending=useRef(false),alive=useRef(false),route=useRef(null),handedOff=useRef(false);
@@ -70,7 +70,9 @@ export function useGardenPhoneApps({page,open,plant,now,musicVolume,commit,begin
   async function place(request){
     if(pending.current || handedOff.current)return;
     if(request.buy){
-      return change(p=>orderShopItem(p,request.sku,request.id,now),true,undefined,{order:true,id:request.id,sku:request.sku});
+      const ordered=await change(p=>orderShopItem(p,request.sku,request.id,now),true,undefined,{order:true,id:request.id,sku:request.sku});
+      if(ordered)playSample('cash-register');
+      return ordered;
     }
     const error=phonePlacementError(plant,request);
     if(error){showError(error);return;}

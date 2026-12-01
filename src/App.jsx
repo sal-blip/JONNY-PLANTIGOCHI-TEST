@@ -258,7 +258,6 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
     plant.deadAt===null && plant.fungusAt==null && (storage.firstDay?.id===plant.id || plant.sproutDebut===plant.id));
   useGameplayMusic({plant,musicVolume,phase:storage.phase,sproutInvitation,recordPlaying:Boolean(playingRecordId)});
   const recordActive=surface!=='toy';
-  const apps=useGardenPhoneApps({page:app,open:setApp,plant,now,musicVolume,commit,roomRef,raised:phoneActive,playingRecordId,onSelectRecord:setPlayingRecordId,beginPlacement,homePlant:enterGraduation,showEntry,onShowEntered:()=>setShowEntry(null)});
   const gardenLife=lifeOf(roomGarden);
   const [revealMuted,setRevealMuted]=useState(false);
   useEffect(()=>{
@@ -272,6 +271,7 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
     return watchDailyVisit(visit?.date || '',time=>{void commit(p=>openDailyVisit(p,time));});
   },[day,visit?.date,plant?.id,Boolean(tutorial),commit]);
   const { play, playSample, unlock, running } = useGardenSound({enabled:Boolean(plant), effectsVolume:intro && revealMuted ? 0 : fxVolume, intro, leafReady});
+  const apps=useGardenPhoneApps({page:app,open:setApp,plant,now,musicVolume,playSample,commit,roomRef,raised:phoneActive,playingRecordId,onSelectRecord:setPlayingRecordId,beginPlacement,homePlant:enterGraduation,showEntry,onShowEntered:()=>setShowEntry(null)});
   const [draftPhoto, setDraftPhoto] = useState(null);
   const originalPhoto=useRef(null);
   const scenery = useRef(null);

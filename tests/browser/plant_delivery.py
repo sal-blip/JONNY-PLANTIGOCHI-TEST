@@ -1,5 +1,6 @@
 """Buy two plants, reopen the installed game, unwrap the parcels, and place one."""
 from pathlib import Path
+from sample_probe import SAMPLE_PROBE
 from playwright.sync_api import expect, sync_playwright
 from dew_lesson import READ_PLANT, sprout_fixture
 from scene_music import SEED_SETUP, context_for, taps, button
@@ -7,6 +8,7 @@ from scene_music import SEED_SETUP, context_for, taps, button
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path='/usr/bin/chromium')
     ctx, url, blank = context_for(browser, str(Path('dist').resolve()))
+    ctx.add_init_script(SAMPLE_PROBE)
     page = ctx.new_page()
     page.set_default_timeout(8000)
     sounds=[]
@@ -21,12 +23,19 @@ with sync_playwright() as pw:
     page.goto(blank)
     page.evaluate(SEED_SETUP,p)
     page.goto(url)
-    taps(page,'Open garden','Open iSEED','Shop','Snake plant · 100 coins','Buy')
+    taps(page,'Open garden','Open iSEED','Shop','Monstera Albo · 450 coins')
+    expect(button(page,'Buy')).to_be_disabled()
+    taps(page,'Back','Snake plant · 100 coins')
+    assert page.evaluate('sampleStarts')==[]
+    button(page,'Buy').evaluate('b=>{b.click(); b.click()}')
+    register_count="sampleStarts.filter(s=>s.name==='cash-register.mp3' && !s.loop).length"
+    page.wait_for_function(register_count+'===1')
     receipt=page.get_by_role('dialog',name='Delivery for you')
     expect(page.locator('.parcel-target,.mail-marker')).to_have_count(0)
     expect(receipt).to_contain_text('Your package is on its way via JonnyPonicsAir.')
     expect(button(page,'Go to front door')).to_have_count(0)
     taps(page,'Keep shopping','Raven ZZ · 180 coins','Buy','Keep shopping')
+    page.wait_for_function(register_count+'===2')
     page.reload()
     taps(page,'Open garden','Package at the front door','Oak front door')
     marker=button(page,'Package at the front door')
@@ -68,5 +77,6 @@ with sync_playwright() as pw:
     assert wallet()['deliveries']==[] and wallet()['balance']==0
     expect(marker).to_have_count(0)
     assert {'doorbell.mp3','oak-door.mp3','parcel-reveal.mp3'}<=set(sounds),sounds
+    assert page.evaluate(register_count)==0
     assert not errors,errors
     print('Passed ordering, receipt, reload, sealed preview, animated and reduced-motion unwrapping, queued pickup, inventory and placement.')
