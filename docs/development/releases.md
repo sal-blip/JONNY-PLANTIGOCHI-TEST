@@ -2,6 +2,12 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.82 · Garden Shop deliveries and sound
+
+Every Garden Shop purchase arrives after five real seconds. A doorbell announces arrival and the garden shows a red marker. The oak door creaks as it opens. On unwrapping, staggered clouds reveal the item with a short bounce and musical cue. The slot reels count during a spin and coins, growth and collectible prizes have their own win sounds. [Shop walkthrough](../../tests/browser/plant_delivery.py) · [Reel audio walkthrough](../../tests/browser/slot_sounds.py)
+
+Game commit `554232a` shipped in Sites version 142 from `077a035fa12bed5775f5f5533e1b73e65827b9f9` in deployment `appgdep_6b0f12edc9b081919c8a988b31acb7d0`. Both builds matched and all 213 unit tests passed. Mobile Chromium exercised delayed delivery, placement in all three rooms, starter-pot recovery, slot audio and an installed upgrade from 0.1.81. The public release descriptor and seven MP3 files matched the build. Physical phone listening is pending.
+
 ## Plantigochi 0.1.81 · JonnyPonicsAir plant deliveries
 
 Purchased plants arrive at the front door. Tap the stamped parcel to lift it over the growth rays, then unwrap it to reveal the plant and choose placement or inventory. Opening the parcel saves it to inventory before the cloud burst. [Phone screenshots](../art-review/plant-delivery/door-to-garden.webp) · [Delivery walkthrough](../../tests/browser/plant_delivery.py)
