@@ -2,6 +2,10 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.86 · Oak door close sound
+
+The front door plays a separate closing sound. Game commit `e20cb37` shipped in Sites version 146 from `8991998c7f845c2c0c25fb190f86ac5d329d0f39` in deployment `appgdep_6b0f1a62dedc8191835709e232d5854a`. All 213 unit tests passed. Mobile Chromium exercised repeated opening and closing and the installed update from 0.1.85. The live release descriptor and closing MP3 matched the build.
+
 ## Plantigochi 0.1.85 · Garden Shop cash register
 
 The uploaded cash register plays once after checkout saves an order. Mobile Chromium verified consecutive purchases, a double tap, an unaffordable item, reopening the app and the installed update from 0.1.84. All 213 unit tests passed. Game revision `d4b0fc6` shipped in Sites version 145 from `820780680721299291f549e4cc5329a530db58fa` in deployment `appgdep_6b0f19db972c8191a0da084e79a250ca`. The live MP3 matched the file supplied in the archive. [Checkout walkthrough](../../tests/browser/plant_delivery.py)

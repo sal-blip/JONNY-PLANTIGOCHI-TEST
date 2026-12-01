@@ -11,6 +11,7 @@ const VIEWS_PER_SUITE=2;
 function row(layer,y,clip,entries,front=0){
   return entries.map(([key,name,x])=>[key,name,x,y,layer,clip,front]);
 }
+export const livingSeatingOffset=10;
 const living=[];
 const livingRow=(...args)=>living.push(...row(...args));
 livingRow('shelf',46,[10,0,99,48],[
@@ -30,13 +31,13 @@ livingRow('window',139,[108,41,321,141],[
   [3,'Living room windowsill',250],['window-7','Living room windowsill, seventh spot',275],
   ['decor-sill','Right windowsill',300],
 ]);
-livingRow('table',245,[122,0,268,252],[
+livingRow('table',245,[122+livingSeatingOffset,0,268+livingSeatingOffset,252],[
   ['table-left','Left end of the coffee table',136],[4,'Coffee table',161],
   ['table-end','Center of the coffee table',186],['table-4','Coffee table, right of center',211],
   ['table-right','Coffee table, beside the teacup',236],
-]);
+].map(([key,name,x])=>[key,name,x+livingSeatingOffset]));
 livingRow('floor',226,null,[['sofa-left','Floor by the left sofa arm',105],['sofa-right','Floor by the right sofa arm',318]]);
-livingRow('floor',248,null,[['rug-left','Left edge of the rug',81],['rug-right','Right edge of the rug',326]]);
+livingRow('floor',248,null,[['rug-left','Left edge of the rug',81+livingSeatingOffset],['rug-right','Right edge of the rug',326+livingSeatingOffset]]);
 livingRow('floor',268,null,[['bookcase-floor','Floor by the bookcase',59],[5,'Beside the sofa',347]]);
 livingRow('floor',287,null,Array.from({length:8},(_,i)=>['floor-row-'+(i+1),'Open floor, spot '+(i+1),25+50*i]),.20);
 livingRow('floor',309,null,[

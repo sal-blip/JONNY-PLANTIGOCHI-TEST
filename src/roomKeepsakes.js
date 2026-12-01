@@ -1,3 +1,4 @@
+import {jarColors,visitPropRuns} from './roomProps.js';
 import {drawSelectionContour} from './roomContour.js';
 
 // Object anchors use exactly the same logical coordinates as the room's actors.
@@ -19,6 +20,12 @@ const swatches = [
   ['#e0b772','#b9a180'], ['#f2dca0','#d8c8af'], ['#895e53','#755b63'],
   ['#c48269','#a07872'], ['#d9caa7','#b4afad'], ['#f2e3bf','#d7cbc3'],
 ];
+
+const jarColorOffset=swatches.length;
+for(const color of jarColors){
+  const dark=[1,3,5].map((i,k)=>Math.round(parseInt(color.slice(i,i+2),16)*[.52,.58,.68][k]+[12,17,22][k]));
+  swatches.push([color,'#'+dark.map(n=>n.toString(16).padStart(2,'0')).join('')]);
+}
 
 const paletteCache = new Map();
 function palette(night) {
@@ -94,21 +101,13 @@ function cutting(g,stage){
   if(stage>2){stroke(5,-5,4,-3,12);stroke(3,-7,6,-8,12);dot(7,-8,13);dot(-2,-4,12);}
 }
 function jarSprite(stage){
-  const g=grid(),{rect,stroke,polygon,dot}=g;
-  const active=stage>=0,waterline=active?-13:-7;
-  polygon([-6,-20,7,-20,7,-17,10,-14,10,-3,8,0,-7,0,-10,-3,-10,-14,-6,-17],1);
-  polygon([-5,-19,6,-19,6,-16,9,-13,9,-4,7,-2,-6,-2,-8,-4,-8,-13,-5,-16],4);
-  rect(-8,waterline+1,17,-3-waterline,5);
-  rect(-6,waterline,13,1,7);rect(-8,waterline+1,3,1,7);rect(6,waterline+1,3,1,6);
-  rect(-6,-3,13,1,6);rect(-5,-2,11,1,7);
-  rect(-7,-21,15,4,1);rect(-6,-21,13,1,2);rect(-5,-20,11,1,4);rect(-6,-18,13,1,2);
-  if(active)cutting(g,stage);
-  stroke(-8,-13,-8,-7,3);rect(-7,-15,2,2,2);rect(-7,-5,1,2,2);
-  rect(7,-11,1,5,2);rect(3,-3,3,1,3);rect(-6,-20,3,1,3);rect(3,-19,3,1,2);
-  // A rolled neck and thick heel catch light independently of the water level.
-  rect(-7,-21,2,3,2);rect(6,-21,2,3,1);
-  rect(-7,-17,3,1,2);rect(4,-17,3,1,2);stroke(-8,-4,-5,-2,7);
-  rect(-3,-2,6,1,2);dot(-3,waterline,3);
+  const g=grid();
+  visitPropRuns('jar',0,0,(x,y,w,color,index)=>g.rect(x,y,w,1,jarColorOffset+index));
+  if(stage>=0){
+    g.rect(-6,-13,12,1,7);
+    cutting(g,stage);
+    g.rect(-6,-19,3,1,3);
+  }
   return g.runs();
 }
 function bookSprite(hasLeaves){

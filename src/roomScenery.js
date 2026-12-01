@@ -1,7 +1,8 @@
 import {drawGlasshouse,drawShoji} from './greenhouseArt.js';
 import {entryArtScale,frontEntryWidth,paintEntryWall,paintOakDoor} from './frontEntryArt.js';
 import {GREENHOUSE} from './greenhouseLayout.js';
-import {placesFor} from './gardenLayout.js';
+import {drawRoomProp} from './roomProps.js';
+import {livingSeatingOffset,placesFor} from './gardenLayout.js';
 export {placesFor} from './gardenLayout.js';
 // The apartment is one 800 × 320 game world. All scenery is drawn from live,
 // integer-pixel geometry; the camera may travel between its two 400-pixel rooms.
@@ -584,20 +585,6 @@ function casement(ctx,b,raw,x,y,w,h,L,clock,studio,drift) {
   }
 }
 
-function book(b,x,base,width,height,colors,lean=0){
-  const {r,p,l}=b;
-  p([x+lean,base-height,x+width+lean,base-height,x+width,base,x,base],colors[0]);
-  l(x+lean,base-height,x,base-1,'#5d554c');
-  l(x+lean+1,base-height+1,x+width+lean-1,base-height+1,colors[1]);
-  l(x+2+lean*.8,base-height+4,x+width-1+lean*.8,base-height+4,colors[1]);
-  r(x+1+lean,base-height+2,Math.max(1,width-2),1,'#e0cfaa');
-  r(x+1,base-5,width-1,3,colors[1]);r(x+2,base-4,1,1,'#7d6d57');
-}
-function paperStack(b,x,y,w,colors) {
-  for(let i=0;i<colors.length;i++){
-    b.r(x+i%2,y-i*3,w-i%3,3,colors[i]);b.r(x+1+i%2,y+1-i*3,w-2-i%3,1,'#dfcfa8');b.r(x+w-5,y-i*3,2,2,'#ab8270');
-  }
-}
 // A short contact shadow belongs on the receiving surface, directly under the
 // weight-bearing edge. The broader cast is drawn first so rug and board grain show through.
 function footContact(b,x,y,radius){
@@ -634,43 +621,12 @@ function bookcase(b) {
   for(const xx of [23,44,65,84]){
     l(xx,56,xx,91,'#987858');l(xx+1,104,xx+1,135,'#967355');
   }
-  book(b,19,95,5,22,['#647c70','#b7b991']);
-  book(b,24,95,5,18,['#a07161','#d8af8a'],1);
-  paperStack(b,76,138,10,['#a47960','#788974']);
-  book(b,68,211,5,13,['#9a7f5f','#c9b285']);book(b,74,211,4,16,['#6b797e','#c4b599'],1);
-  r(19,193,33,18,'#9f7352');r(21,195,29,13,wood.mid);
-  l(22,196,48,196,'#c39a70');r(22,207,27,1,'#976e50');
-  r(30,199,11,5,'#6f5743');r(31,199,9,1,'#c5a476');
-  r(32,201,7,2,'#70563e');r(33,202,5,1,'#ad8860');
-  // The rim, base, and arch share x37. Lash both handle ends over the rim.
-  const willow='#79543c', honey='#c79d6b', straw='#e3c292';
-  const band=(half,y,color)=>r(37-half,y,2*half+1,1,color);
-  for(const [i,half] of [8,11,12,12,12,11,11,10,10,9,8].entries()){
-    band(half,36+i,willow);
-    if(i>=4 && i<=8){
-      band(half-1,36+i,'#b5885c');
-      for(let x=37-half+2+(i%2)*2;x<37+half-1;x+=5)
-        r(x,36+i,Math.min(3,37+half-1-x),1,i%2?honey:'#d9b583');
-    }
-  }
-  band(9,37,'#6d503c');band(10,38,'#906b4b');
-  band(11,39,straw);band(9,45,'#ac8054');
-  // Each row has paired edges, so the bend and the vertical ends mirror exactly.
-  const arch=[3,5,7,8,9,10,10,10,10,10,10,10];
-  arch.forEach((half,i)=>{
-    const y=29+i;
-    if(!i){band(half,y,willow);return;}
-    const width=Math.max(2,half-arch[i-1]+2);
-    for(const x of [37-half,38+half-width])r(x,y,width,1,willow);
-    if(i===1)band(3,y,honey);
-    if(i>=2 && i<=8){r(38-half,y,1,1,honey);r(36+half,y,1,1,'#bc9062');}
-  });
-  for(const x of [27,45]){
-    r(x,38,3,5,'#896244');r(x,38,3,1,straw);r(x,40,3,1,honey);
-    r(x+1,42,1,1,'#d5b082');
-  }
-  p([55,42,70,40,73,42,73,44,57,46],'#d5c29a');l(56,42,70,41,'#e9d8ad');
-  r(66,41,2,3,'#ad7665');
+  drawRoomProp(b,'basket',37,48);
+  drawRoomProp(b,'envelope',65,46);
+  drawRoomProp(b,'books',24,96);
+  drawRoomProp(b,'sketchbooks',81,141);
+  drawRoomProp(b,'cardFile',36,212);
+  drawRoomProp(b,'navyBooks',73,212);
 }
 
 function rug(b) {
@@ -1141,9 +1097,8 @@ function studioShelves(b) {
     p([x-1,y,x+3,y-5,x+w,y-5,x+w+2,y],wood.gold);
     l(x+3,y-5,x+w-1,y-5,wood.lit);trim(b,x-1,y,w+4,5);
   }
-  book(b,479,79,4,12,['#b88371','#d4ab82']);
-  book(b,483,79,4,15,['#759383','#b9ba90'],1);
-  paperStack(b,427,128,15,['#9d745e','#75847b']);
+  drawRoomProp(b,'studioBooks',484,80);
+  drawRoomProp(b,'studioSketchbooks',434,129);
   cabinet(b,410,182,82,38);
   p([477,178,487,178,488,183,486,197,476,197,477,184],'#73958b');
   for(const xx of [478,482,485])l(xx,184,xx-1,194,'#adc1a1');
@@ -1373,27 +1328,11 @@ function details(b,day,clock,view) {
 }
 
 function passage(b){
-  const {r,l,o,p}=b;
-  // A pendulum wall clock and indigo work apron mark the transition between
-  // the sitting area and the studio without closing the open floor plan.
-  const x=364,y=70;
-  // A brass bob hangs on the same axis as the dial and glazed lower case.
-  r(x-6,y+6,13,15,'#73583f');r(x-5,y+8,11,11,'#b99167');
-  r(x-4,y+8,9,10,'#586457');r(x,y+8,1,6,'#d2b274');
-  o(x,y+15,3,2,'#ae8550');r(x-1,y+14,3,1,'#e3c58a');
-  r(x-6,y+20,13,1,'#967452');
-  o(x,y,11,11,'#6f533f');o(x,y-1,10,10,'#b18b62');
-  o(x,y-1,8,8,'#8c7758');o(x,y-1,7,7,'#f0deae');
-  for(const [dx,dy] of [[0,-6],[4,-4],[6,0],[4,4],[0,6],[-4,4],[-6,0],[-4,-4]])r(x+dx,y-1+dy,1,1,'#97835f');
-  l(x,y-1,x-4,y-3,'#63543e');l(x,y-1,x+3,y-5,'#63543e');r(x,y-1,1,1,'#bb9051');
+  const {r}=b;
+  drawRoomProp(b,'clock',364,91);
   r(380,122,22,3,wood.shade);r(380,122,22,1,wood.lit);
   for(const xx of [384,394]){r(xx,124,2,4,wood.mid);r(xx,126,3,2,wood.gold);}
-  l(389,138,394,128,'#766e5b');l(394,128,397,138,'#766e5b');
-  p([389,136,397,136,397,146,401,152,399,167,393,166,389,168,384,166,385,152,389,145],'#5b7776');
-  p([390,138,395,137,396,147,399,152,397,164,392,163,388,165,386,164,388,151,390,147],'#78918a');
-  l(390,139,392,146,'#adbaa2');l(397,148,397,162,'#5d7877');
-  l(388,150,398,150,'#b8b9a0');r(389,153,8,6,'#546e70');r(390,154,6,4,'#839995');
-  r(389,153,8,1,'#c4b89b');l(388,164,391,165,'#afaf97');
+  drawRoomProp(b,'apron',395,168);
 }
 
 const backdrops=new WeakMap();
@@ -1414,7 +1353,9 @@ function staticWorld(ctx,day,warmth,hour) {
     ctx.save();ctx.beginPath();ctx.rect(x,0,BASE_WIDTH,BASE_HEIGHT);ctx.clip();
     structure(ctx,b,day,warmth,hour,x);ctx.restore();
   }
-  passage(b);rug(b);hangingPrints(b);studioMat(b);
+  passage(b);
+  ctx.save();ctx.translate(livingSeatingOffset,0);rug(b);ctx.restore();
+  hangingPrints(b);studioMat(b);
   floorMat(b,347,288,'#987355','#c29b73');
   floorMat(b,716,291,'#8c8164','#b5a781');
 }
@@ -1438,13 +1379,15 @@ function getBackdrop(ctx,day,warmth,hour) {
 
 const furnishingLayers=new WeakMap();
 const furnitureBounds=[
-  [[4,29,309,204],[120,236,157,48]],
+  [[4,29,309,204],[120+livingSeatingOffset,236,157,48]],
   [[406,56,101,174],[496,82,284,180]],
 ];
 function furniture(ctx,b,day,warmth,panel,front,studioDoor=false) {
   function paint(target,brush) {
     if(!panel && !front){bookcase(brush);sofa(brush);}
-    else if(!panel)coffee(brush);
+    else if(!panel){
+      target.save();target.translate(livingSeatingOffset,0);coffee(brush);target.restore();
+    }
     else if(!front)studioShelves(brush);
     else{
       target.save();target.translate(0,12);
