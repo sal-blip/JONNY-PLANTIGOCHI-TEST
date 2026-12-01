@@ -2,6 +2,12 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.76 · Daily garden watering
+
+Placed plants dry out after 24 hours and show a floating blue drop. Inspect a plant or its pot to see the reservoir and refill it. Moisture follows the plant through moves and repots. Dry plants stay alive. The wilt poses are proposed for a separate art review. [Watering and artwork](interface-and-art.md#watering-placed-plants)
+
+Game commit `cbb2f29` shipped in Sites version 136 from `4f84d6ef8ba8a138b310c25502b752d079cf4f1c` in deployment `appgdep_6b0ee3ba0a04819189e474f95e998d72`. All 211 unit tests and the production build passed. Mobile Chromium verified watering in the living room, studio and greenhouse, plus dry markers, reduced motion, repotting, reload and an installed update from 0.1.75 that kept the saved plant. The live release descriptor, loader, JavaScript, service worker and manifest matched the build. Physical phone testing is pending. [Inspection walkthrough](../../tests/browser/garden_inspection.py)
+
 ## Plantigochi 0.1.75 · Garden controls and shop wishlist
 
 Rewards and Menu slide in on the iSEED handset. Garden controls fade back in as the handset lowers. The shop has a Wishlist tab beside My items and a heart on each listing. Earlier saved wishes carry forward.
