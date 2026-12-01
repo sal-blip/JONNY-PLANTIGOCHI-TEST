@@ -2,6 +2,12 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.75 · Garden controls and shop wishlist
+
+Rewards and Menu slide in on the iSEED handset. Garden controls fade back in as the handset lowers. The shop has a Wishlist tab beside My items and a heart on each listing. Earlier saved wishes carry forward.
+
+Game commit `0ceaeb1` shipped in Sites version 135 from `990c42cb09413873948fd076e8cff9473d63a5fb` in deployment `appgdep_6b0ee1e38f6c8191a278a3fac8c0b8df`. All 210 unit tests and the production build passed. Mobile Chromium verified the two-way handset animation, interrupted swipes, wishlist persistence, purchases and an installed update from 0.1.74 that kept the saved plant. The public release descriptor, loader, JavaScript and service worker matched the build, and the install manifest retained standalone display and root scope. Physical phone testing is pending. [HUD walkthrough](../../tests/browser/garden_hud.py) · [Wishlist walkthrough](../../tests/browser/retention.py)
+
 ## Plantigochi 0.1.74 · Garden goals and portrait achievement cards
 
 Active goals have a subtle animated spectrum. Completed goals move to a checked list at the bottom. Vine Trail uses milestones at five, each multiple of ten through 150, and 157 for filling the board. Earned achievements show as gold cards with a star. Each can be shared with its own 1080 × 1920 image and a link back to the game. [Example share page](https://plantigochi-pocket-garden-mobile.salbasilone.chatgpt.site/achievements/vine-20)
