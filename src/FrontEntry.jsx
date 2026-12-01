@@ -30,7 +30,8 @@ export default function FrontEntry({worldHeight,hour,visible,active,open,toggle}
     frame=requestAnimationFrame(swing);
     return ()=>cancelAnimationFrame(frame);
   },[open,hour,worldHeight,above,visible]);
-  const {left,right,top,bottom}=frontDoorTarget;
+  const {left,top,bottom}=frontDoorTarget;
+  const right=open?frontDoorTarget.openRight:frontDoorTarget.right;
   return <div className="front-entry" role="group" aria-label="Front entryway"
     data-front-entry="" inert={!active?'':undefined} aria-hidden={!active || undefined}
     style={{width:'calc(var(--room-width) * '+frontEntryWidth/ROOM_WIDTH+')'}}>

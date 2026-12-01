@@ -59,6 +59,17 @@ with sync_playwright() as pw:
     assert poses > 2, poses
     opened = art.evaluate('canvas => canvas.toDataURL()')
     assert opened != closed
+    # Only the moving leaf paints this part of the interior, past the right
+    # jamb. Its top rail should land at the same height across the open face.
+    tops = art.evaluate("""canvas => {
+      const ctx=canvas.getContext('2d'), scale=canvas.width/248;
+      return [122,152].map(x=>{
+        const column=ctx.getImageData(Math.round(x*scale),0,1,canvas.height).data;
+        for(let y=0;y<canvas.height;y++)if(column[4*y+3]>240)return y;
+        return -1;
+      });
+    }""")
+    assert min(tops)>=0 and abs(tops[0]-tops[1])<=1, tops
     if args.screenshots:
         page.screenshot(path=args.screenshots / 'open-day.png')
     page.emulate_media(reduced_motion='reduce')

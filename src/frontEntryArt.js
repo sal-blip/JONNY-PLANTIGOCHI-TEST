@@ -13,7 +13,7 @@ function panel(p,point,left,top,right,bottom,color){
   p([...point(left,top),...point(right,top),...point(right,bottom),...point(left,bottom)],color);
 }
 
-export const frontDoorTarget={left:8,right:141,top:27,bottom:249};
+export const frontDoorTarget={left:8,right:141,openRight:166,top:27,bottom:249};
 
 function hangingLandscape({r,p,l,o}){
   // A matted woodcut of the path outside, hung on two cords above the console.
@@ -161,19 +161,14 @@ export function paintOakDoor(ctx,{r,l,p},opening,woods){
   board(hinge-2,sill,outer+2,sill+4,'#b7966e');
   board(hinge-2,sill+2,outer+2,sill+3,'#795c43');
 
-  // A negative rotation swings toward the path. At the stop, every point
-  // along the leaf has the same camera depth, so its rails read level.
-  const angle=-opening*Math.atan2(1,wallDepth);
+  // Rotate into the vestibule. At this interior stop cos(angle) +
+  // wallDepth * sin(angle) is zero, so the free edge and hinge share a depth.
+  const angle=opening*Math.atan2(1,-wallDepth);
   const cos=Math.cos(angle),sin=Math.sin(angle);
   const face=(u,y)=>{
     const d=u-hinge;
     return wallPoint(hinge+d*cos,y,d*sin);
   };
-  // The exterior leaf can only be seen through the opening in the wall.
-  ctx.save();
-  ctx.beginPath();ctx.moveTo(...aperture[0]);
-  for(const point of aperture.slice(1))ctx.lineTo(...point);
-  ctx.closePath();ctx.clip();
   const plank=(...s)=>panel(p,face,...s);
   const line=(a,b,c,d,color,n)=>l(...face(a,b),...face(c,d),color,n);
   if(opening>.01){
@@ -245,5 +240,4 @@ export function paintOakDoor(ctx,{r,l,p},opening,woods){
   line(outer-5,139.6,outer-9.3,139.6,'#f2d59a',.5);
   plank(outer-4.8,143,outer-4,145,'#71583c');
   for(const y of [81,183])plank(hinge-.6,y,hinge+2,y+6,'#947248');
-  ctx.restore();
 }

@@ -185,7 +185,7 @@ A small blue drop floats beside each thirsty pot during normal room navigation. 
 
 ### Front entryway
 
-Swipe right from the living room or tap the left chevrons after the first garden tour. The 248-pixel extension shares the room's floor and ceiling boards. Its angled wall carries a hinged oak door with leaf-shaped glass and a low brass mail flap. The writing desk has two drawers and four feet on separate front and rear floor lines. Its green glass desk lamp sits on the left beneath a framed landscape. The desk lamp glows at night. Tap the door to swing it outward toward the wooded path. Its top and bottom rails finish parallel to the screen. Reduced motion switches the door directly between its two poses.
+Swipe right from the living room or tap the left chevrons after the first garden tour. The 248-pixel extension shares the room's floor and ceiling boards. Its angled wall carries a hinged oak door with leaf-shaped glass and a low brass mail flap. The writing desk has two drawers and four feet on separate front and rear floor lines. Its green glass desk lamp sits on the left beneath a framed landscape. The desk lamp glows at night. Tap the door to swing it into the vestibule and reveal the wooded path. Its top and bottom rails finish parallel to the screen. Reduced motion switches the door directly between its two poses.
 
 The entryway canvases rasterize at twice the logical dimensions. Fine details use a half-unit grid, while the floor and ceiling retain the adjoining room’s pixel size. Furniture shadows use translucent color on the receiving surface, with the darkest marks touching each foot or lip. [Phone-scale daylight and night comparison](research/front-entryway/desk-and-light.png)
 
