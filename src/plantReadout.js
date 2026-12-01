@@ -1,4 +1,4 @@
-import {earnedAt, growthHolds, FOOD_INTERVAL, HOUR, WATER_INTERVAL, careStatus, moodOf, condition, soilDeadline, nextMilestone, stageLabel, timeLeft} from './game.js';
+import {earnedAt, growthHolds, FOOD_INTERVAL, HOUR, WATER_INTERVAL, careStatus, moodOf, condition, isDormant, soilDeadline, nextMilestone, stageLabel, timeLeft} from './game.js';
 
 export {timeLeft};
 export const GROWTH_STEPS = 4;
@@ -51,8 +51,8 @@ export function waterReadout(plant, now) {
     fraction:0, label:'Drain now', detail:'Drain within ' + timeLeft(soilDeadline(plant) - now), tone:'urgent',
   };
   if (soil === 'dry' || soil === 'critical') return {
-    fraction, label:soil === 'critical' ? 'Critical' : 'Due now',
-    detail:(soil === 'critical' ? 'Critical' : 'Water now') + ' · ' + timeLeft(soilDeadline(plant) - now) + ' left',
+    fraction, label:isDormant(plant,now)?'Dormant':soil==='critical'?'Wilting':'Due now',
+    detail:soil==='critical'?careStatus(plant,'water',now).hint+' · '+timeLeft(soilDeadline(plant)-now)+' left':'Water now',
     tone:soil === 'critical' ? 'urgent' : 'due',
   };
   const dryIn = timeLeft(plant.lastDrink + WATER_INTERVAL - now);

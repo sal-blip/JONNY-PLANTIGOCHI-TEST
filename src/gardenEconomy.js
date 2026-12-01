@@ -152,6 +152,41 @@ export function milestone(plant,key,text,time,subject=plant.id) {
   return update(plant,{events:[...life.events,{id,text,time,subject}]});
 }
 
+function wishlistPlant(sku){
+  return typeof sku==='string' && Object.hasOwn(catalog,sku) && catalog[sku].kind==='plant' && !catalog[sku].retired;
+}
+export function setWishlistPlant(plant,sku,saved){
+  if(plant.tutorial || !wishlistPlant(sku))return plant;
+  const wishlist=lifeOf(plant).wishlist ?? [];
+  if(wishlist.includes(sku)===saved)return plant;
+  return update(plant,{wishlist:saved?[...wishlist,sku]:wishlist.filter(item=>item!==sku)});
+}
+
+export function recordVineBest(plant,score){
+  if(!Number.isInteger(score) || score<1 || score>157 || score<=(lifeOf(plant).vineBest ?? 0))return plant;
+  return update(plant,{vineBest:score});
+}
+
+const showThemes=[
+  {title:'My First Plant Corner',hint:'Frame a corner you’ve made your own.'},
+  {title:'Blue & White',hint:'Style a cool palette with plants, pots or scenery.'},
+  {title:'Under Glass',hint:'Find a favorite angle in your greenhouse.'},
+  {title:'Evening Leaves',hint:'Frame a quiet corner and play with the light.'},
+];
+export function windowsillShow(time){
+  const day=new Date(time);
+  day.setDate(day.getDate()-(day.getDay()+6)%7);
+  const week=localDay(day);
+  const weeks=Math.max(0,Math.floor((Date.parse(week)-Date.UTC(2026,10,30))/604800000));
+  return {...showThemes[weeks%showThemes.length],week,id:'windowsill-show/'+week};
+}
+
+export function enterWindowsillShow(plant,expectedWeek,time){
+  const show=windowsillShow(time);
+  if(plant.tutorial || plant.gardenTour || expectedWeek!==show.week)return plant;
+  return milestone(plant,show.week,'Windowsill Show ribbon · '+show.title,time,'windowsill-show');
+}
+
 const validId = s=>typeof s==='string' && s.length>0 && s.length<=180;
 const integer = n=>Number.isSafeInteger(n) && n>=0;
 const textFits = (s,max)=>typeof s==='string' && s.trim().length>0 && s.length<=max;
@@ -181,6 +216,8 @@ export function validGardenLife(plant) {
     g.tokenBook.spent>g.tokenBook.bought))return false;
   if(g.visit?.tokenPrize!==undefined && (!g.visit.spin || !g.tokenBook?.spent || !validPrize(g.visit.tokenPrize)))return false;
   if(g.visit?.tokenCoins!==undefined && (!g.visit.tokenPrize || !integer(g.visit.tokenCoins)))return false;
+  if(g.vineBest!==undefined && (!integer(g.vineBest) || g.vineBest>157))return false;
+  if(g.wishlist!==undefined && (!Array.isArray(g.wishlist) || !unique(g.wishlist) || !g.wishlist.every(wishlistPlant)))return false;
   if(g.growthDays!==undefined && !integer(g.growthDays))return false;
   if(![g.items,g.events,g.plants,g.notes].every(list=>Array.isArray(list) && list.every(i=>i && validId(i.id)) && unique(list)))return false;
   const placed=new Set();

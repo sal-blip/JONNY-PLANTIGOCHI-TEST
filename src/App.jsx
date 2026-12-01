@@ -19,7 +19,7 @@ import { usePlantAlerts } from './usePlantAlerts.js';
 import { usePhoneApp } from './usePhoneApp.js';
 import PocketDevice from './PocketDevice.jsx';
 import SeedChoice from './SeedChoice.jsx';
-import {chooseSeed,wake,graduate,relocateGraduate,condition,toyVarietyName,plantName} from './game.js';
+import {chooseSeed,wake,graduate,relocateGraduate,condition,toyVarietyName,plantName,giftFirstSprout} from './game.js';
 import {useGardenSave} from './useGardenSave.js';
 import WelcomeTour from './WelcomeTour.jsx';
 import PublicEntry from './PublicEntry.jsx';
@@ -29,6 +29,7 @@ import ResetGarden from './ResetGarden.jsx';
 import Recovery from './Recovery.jsx';
 import {dailyActions,lastVisit,openDailyVisit,presentDaily,fitsBackupChange,lifeOf,localDay,milestone} from './gardenEconomy.js';
 import DailyRewards from './DailyRewards.jsx';
+import GardenGoals from './GardenGoals.jsx';
 import rewardIcon from './art/iseed-daily-rewards.png';
 import {watchDailyVisit} from './dailyVisit.js';
 import Collector from './Collector.jsx';
@@ -39,8 +40,8 @@ import {useGardenPhoneApps} from './GardenPhoneApps.jsx';
 import './collector.css';
 import './pocketGarden.css';
 
-const titles = {menu:'Plantigochi menu',share:'Share Plantigochi',scenes:'Backgrounds',settings:'Settings',reset:'Reset garden',uninstall:'How to uninstall',phone:'App & data',about:'About',bug:'Report a bug',install:'How to install',saves:'Save, Updates & More',alerts:'Plant alerts',debug:'Debug menu',lab:'Growth Lab',purse:'1,000 coins in purse',test:'Test notifications',restart:'Start a fresh game'};
-const homeItems = ['scenes','settings','phone'];
+const titles = {goals:'Goals & Achievements',menu:'Plantigochi menu',share:'Share Plantigochi',scenes:'Backgrounds',settings:'Settings',reset:'Reset garden',uninstall:'How to uninstall',phone:'App & data',about:'About',bug:'Report a bug',install:'How to install',saves:'Save, Updates & More',alerts:'Plant alerts',debug:'Debug menu',lab:'Growth Lab',purse:'1,000 coins in purse',test:'Test notifications',restart:'Start a fresh game'};
+const homeItems = ['goals','scenes','settings','phone'];
 const phonePanels = ['install','saves','alerts'];
 const phoneItems = ['saves','alerts','about','bug'];
 const updateMessages={
@@ -123,7 +124,7 @@ function InstalledSession({phone,storage,careMessage,consumeCareMessage,alertVis
     screen=<SetupWelcome {...storage} alerts={alerts} offer={phase==='game'?offer:null} answer={answer}/>;
   }else if(phase==='name'){
     screen=<NameEditor initial={storage.draft} onDraft={d=>storage.setup('name',d)}
-      onSave={name=>{namedHere.current=true;return storage.setup('first-water',name);}} onCancel={()=>storage.setup('welcome')} issue={storage.issue}/>;
+      onSave={name=>{namedHere.current=true;return storage.setup('quick-water',name);}} onCancel={()=>storage.setup('welcome')} issue={storage.issue}/>;
   }
   function finishDrink(signal){
     const answerInvite=offer?{visit:alertVisitId,defer:!alerts.denied}:undefined;
@@ -153,6 +154,8 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
   const lesson=storage.phase==='water' || storage.phase==='watered' ? storage.phase : null;
   const roomRef=useRef(null);
   const [app,setApp]=useState('phone');
+  const [showEntry,setShowEntry]=useState(null);
+  useEffect(()=>{if(app!=='postcard')setShowEntry(null);},[app]);
   const [careTarget,setCareTarget]=useState(null);
   const [wallNow, setNow] = useState(Date.now);
   const plantClock=lab?.clock ?? Date.now;
@@ -172,14 +175,14 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
   const savingRoute=useRef(false);
   const [routePending,setRoutePending]=useState(false);
   const [routeError,setRouteError]=useState('');
-  const navigationLocked=Boolean(routePending || toyLesson || reminderBeforeTour || setupScreen || lesson==='water' || intro || page || sharing);
+  const navigationLocked=Boolean(routePending || toyLesson || reminderBeforeTour || setupScreen || lesson==='water' || (lesson==='watered' && tutorial?.quickStart) || intro || page || sharing);
   const passage=useHandsetPassage({
     blocked:navigationLocked,
     allowRoomReturn:!gardenTour && tutorial?.step!=='pot',
     initialSurface:gardenTour?tourSurface:guide?initialGuideSurface:'toy',
     onSwipeRequest:next=>{
       if(gardenTour==='garden' && next==='garden'){advanceTour('garden');return true;}
-      if(next==='garden' && lesson==='watered'){visitGarden();return true;}
+      if(next==='garden' && lesson==='watered'){if(!tutorial?.quickStart)visitGarden();return true;}
       if(next==='toy' && tutorial?.step==='return'){returnToSeed();return true;}
       return false;
     }
@@ -255,7 +258,7 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
     plant.deadAt===null && plant.fungusAt==null && (storage.firstDay?.id===plant.id || plant.sproutDebut===plant.id));
   useGameplayMusic({plant,musicVolume,phase:storage.phase,sproutInvitation,recordPlaying:Boolean(playingRecordId)});
   const recordActive=surface!=='toy';
-  const apps=useGardenPhoneApps({page:app,open:setApp,plant,now,musicVolume,commit,roomRef,raised:phoneActive,playingRecordId,onSelectRecord:setPlayingRecordId,beginPlacement,homePlant:enterGraduation});
+  const apps=useGardenPhoneApps({page:app,open:setApp,plant,now,musicVolume,commit,roomRef,raised:phoneActive,playingRecordId,onSelectRecord:setPlayingRecordId,beginPlacement,homePlant:enterGraduation,showEntry,onShowEntered:()=>setShowEntry(null)});
   const gardenLife=lifeOf(roomGarden);
   const [revealMuted,setRevealMuted]=useState(false);
   useEffect(()=>{
@@ -441,6 +444,7 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
   const freePlay=!gardenTour && !lesson && !guide && !tutorial && !sproutInvitation && !plant?.dewLesson;
   const showCorners=freePlay && !namingSeed && (surface!=='garden' || !roomOverlayOpen);
   const showGlobalMenu=Boolean(plant) && showCorners && !setupScreen && !intro && !page && !sharing;
+  const [rewardHint,setRewardHint]=useState(null);
   const presentedHere=useRef('');
   const safeToReveal=showGlobalMenu && !plant?.tutorialReminder && !transitioning && !roomOverlayOpen &&
     !routePending && !apps.busy && !careMessage && (surface!=='phone' || app==='phone');
@@ -449,14 +453,14 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
     function show(){
       if(document.hidden || presentedHere.current===day || localDay(Date.now())!==day)return;
       presentedHere.current=day;
-      setPage('daily');
+      setRewardHint(day);
     }
     show();
     document.addEventListener('visibilitychange',show);
     return ()=>document.removeEventListener('visibilitychange',show);
   },[safeToReveal,pendingRewards,visit?.shown,day]);
   useEffect(()=>{
-    if(page==='daily' && pendingRewards && !visit?.shown)void commit(p=>presentDaily(p,Date.now(),day));
+    if((page==='goals' || page==='daily') && pendingRewards && !visit?.shown)void commit(p=>presentDaily(p,Date.now(),day));
   },[page,pendingRewards,day,visit?.shown,commit]);
   const menuTrigger=<button id="plantigochi-menu-trigger" data-global-menu="" ref={menuButton} className="wave-menu handset-global-menu"
     hidden={!showGlobalMenu} aria-label="Open Plantigochi menu" title="Plantigochi menu" aria-haspopup="dialog" onClick={()=>open('menu')}><Waves aria-hidden="true"/></button>;
@@ -479,14 +483,14 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
       {photo && <img className="custom-photo" src={photo.src} style={photoStyle(photo)} alt="" draggable="false"/>}
     </div>}
     <div className="camera" inert={intro ? '' : undefined} aria-hidden={intro || undefined}>
-      <PocketDevice plantClock={plantClock} revealSeed={revealSeed} lesson={lesson} finishLesson={visitGarden} routePending={routePending} routeError={routeError} firstDay={storage.firstDay}
+      <PocketDevice plantClock={plantClock} revealSeed={revealSeed} lesson={lesson} finishLesson={tutorial?.quickStart?()=>saveRoute(signal=>commit(p=>giftFirstSprout(p,plantClock()),{signal})):visitGarden} routePending={routePending} routeError={routeError} firstDay={storage.firstDay}
         sproutWelcome={toyActive && sproutInvitation}
         dismissSprout={dismissWelcome} tutorialAlerts={lab?null:alerts} reminder={drinkReminder && !alerts.enrolled && !alerts.denied?alerts:null} rename={()=>open('rename')} plant={plant} now={now} careTarget={careTarget} openMove={enterGraduation} openBook={enterBook} resting={toyActive} commit={commit} sound={play}/>
     </div>
     <div className="garden-edges" aria-hidden="true"/>
     {gardenTour==='garden' && !reminderBeforeTour && onToy && !page && <GuideChat cue="garden-tour-toy" className="room-guide"><p>Swipe up from the chevrons to put me away and visit your garden.</p></GuideChat>}
     {guide && !tutorial && onToy && !page && <GuideChat cue="visit-room" className="room-guide"><p>Swipe up to visit our garden. My iSEED phone is waiting there.</p></GuideChat>}
-    {!reminderBeforeTour && (!guide || !tutorial) && lesson!=='water' && !intro && !page && <SwipeCue data-toy-handle="" aria-label="Open garden"
+    {!reminderBeforeTour && (!guide || !tutorial) && lesson!=='water' && !tutorial?.quickStart && !intro && !page && <SwipeCue data-toy-handle="" aria-label="Open garden"
       hint="Swipe up to enter the garden" onClick={e=>gardenTour==='garden'?advanceTour('garden'):lesson==='watered'?visitGarden():go('garden',e)}/>}
   </div>;
   return <GuideSound.Provider value={play}><main ref={passage.rootRef} data-tutorial={tutorial?.step} data-garden-tour={gardenTour} data-surface={surface} data-transitioning={transitioning?'':undefined}
@@ -545,7 +549,7 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
         home={()=>setApp('phone')} back={apps.back} lower={e=>go('garden',e)} locked={navigationLocked || apps.busy}
         corner={surface==='phone'?<>{app==='phone' && <CoinPurse className="iseed-purse" balance={gardenLife.balance}/>}
           <button hidden={!showGlobalMenu} className="iseed-reward-key" disabled={apps.busy} aria-haspopup="dialog"
-          aria-label={'Daily rewards, '+pendingRewards+' available actions'} onClick={e=>{restoreFocus.current=e.currentTarget;setPage('daily');}}>
+          aria-label={'Goals & Achievements, '+pendingRewards+' reward actions available'} onClick={e=>{restoreFocus.current=e.currentTarget;setPage('goals');}}>
           <img src={rewardIcon} alt=""/>{pendingRewards>0 && <b aria-hidden="true">{pendingRewards}</b>}</button>{menuTrigger}</>:null}>
         {app==='phone'?<ISeedHome plant={plant} guide={guide} open={async id=>{
           if(guide && !tutorial && id==='shop' && !await storage.setup('game'))return;
@@ -593,8 +597,18 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
       onSave={nameNewSeed} onCancel={()=>nameNewSeed(plant.name)} issue={issue}/>}
     {page === 'rename' && <NameEditor rename original={plant.name} onCancel={closeOnboarding} issue={issue}
       onSave={async name=>{if(await commit(p=>p.name===name?p:milestone({...p,name},'rename-'+now,'Renamed '+p.name+' to '+name+'.',now)))closeOnboarding();}}/>}
-    {page==='daily' && plant && <DailyRewards key={visit?.date} finishTour={gardenTour==='rewards'?finishRewardTour:null} viewPlant={()=>{setPage(null);go('toy');}} plant={plant} commit={commit} plantClock={plantClock} close={()=>setPage(null)}/>}
-    {page && page !== 'daily' && page !== 'photo' && page !== 'welcome' && page !== 'rename' && <GardenDialog page={page} title={titles[page]} onDebug={page==='settings'?openDebug:undefined} back={page === 'menu' || page === 'share' ? null : () => open(parent)} close={() => setPage(null)}>
+    {rewardHint===day && !visit?.shown && pendingRewards>0 && safeToReveal && toyActive && !plant.growthFlares?.length &&
+      <button className="toy-reward-hint" onClick={event=>{
+        restoreFocus.current=event.currentTarget;
+        setRewardHint(null);setPage('goals');
+      }}><img src={rewardIcon} alt=""/>Rewards ready</button>}
+    {page==='daily' && plant && <DailyRewards key={visit?.date} finishTour={gardenTour==='rewards'?finishRewardTour:null} viewPlant={()=>{setPage(null);go('toy');}} plant={plant} commit={commit} plantClock={plantClock} close={()=>setPage(gardenTour==='rewards'?null:'goals')}/>}
+    {page && page !== 'daily' && page !== 'photo' && page !== 'welcome' && page !== 'rename' && <GardenDialog page={page} title={titles[page]} onDebug={page==='settings'?openDebug:undefined} back={page === 'menu' || page === 'share' || page === 'goals' ? null : () => open(parent)} close={() => setPage(null)}>
+      {page === 'goals' && <GardenGoals plant={plant} now={wallNow} pendingRewards={pendingRewards}
+        onRewards={()=>setPage('daily')}
+        onShop={()=>{apps.openApp('shop');setPage(null);go('phone');}}
+        onShow={show=>{setShowEntry(show);apps.openApp('postcard');setPage(null);go('phone');}}
+        onVine={()=>{setPage(null);go('toy');setCareTarget({action:'vine'});}}/>}
       {page === 'share' && <div className="phone-section"><GameLink showAddress/></div>}
       {page === 'menu' && <MenuItems items={lab?['lab','purse']:homeItems} open={open}/>}
       {page === 'phone' && <MenuItems items={phoneItems} open={open}/>}

@@ -8,8 +8,8 @@ const guide = [
   ['Toy controls','Arrows browse. Heart picks. Back goes up.'],
   ['Wake a seed','Water once. Sprouts at one hour old.'],
   ['Top up','Damp soil? Top up in the last 30 min.'],
-  ['Thirst','Dry at 4h. Critical at 12h. Water by 24h.'],
-  ['Root rot','Two extra wet pours 1h apart. Drain within 12h.'],
+  ['Thirst','Water daily. Wilts at 26h. Dormant at 48h. Water by day 5.'],
+  ['Root rot','Two extra wet pours 1h apart. Drain within 50h.'],
   ['Company','Talk or finish a game. Quiet at 12h, lonely at 24h.'],
   ['Plant food','Food every 48h. Light every 24h.'],
   ['Growing up','New growth on days 3 and 5. Fully grown on day 7.'],
@@ -18,7 +18,7 @@ const guide = [
   ['Garden coins','Visits +10 daily. Helpful watering +2, up to 3/day. Game wins +3, up to 5/day.'],
   ['Leaf Pairs','Use arrows to pick a packet. Heart flips it. Match all nine pairs before your fifth miss.'],
   ['Taking a break','Tap Back to pause. Hold Back for your plant.'],
-  ['Fungus','Gnats? First Aid cures fungus. Treat within 12h.'],
+  ['Fungus','Gnats? First Aid cures fungus. Treat within 50h.'],
   ['Garden keepsakes','Swipe up to visit the garden’s Cutting Jar and Leaf Book.'],
 ];
 export const toyBranches = {care:'Care', play:'Play', growth:'Growth', aid:'First Aid', guide:'Field guide'};

@@ -6,7 +6,7 @@ export const appHints={
   library:'Care library has real-world growing tips. Pick a plant whenever you need advice.',
   postcard:'Frame your garden, take a photo, then save or share it.'
 };
-export function newTutorial(){return {step:'pot',visited:[],blocks:0,menu:0};}
+export function newTutorial(quickStart=false){return {step:'pot',...(quickStart && {quickStart:true}),visited:[],blocks:0,menu:0};}
 export function rememberHint(plant,id){
   const seen=plant.seenHints || [];
   if(seen.includes(id) || !(Object.hasOwn(appHints,id) || id==='aid' || id==='dew'))return plant;
@@ -19,6 +19,7 @@ export function grantSproutCoins(p){
 
 export function validTutorial(t,stage){
   return ['pot','apps','return','boost','tour'].includes(t.step) &&
+    (t.quickStart===undefined || (t.quickStart===true && t.step==='pot' && t.blocks===0)) &&
     (t.menuTourVisited===undefined || (Array.isArray(t.menuTourVisited) &&
       t.menuTourVisited.every(id=>['care','play','growth','aid','guide'].includes(id)))) &&
     Array.isArray(t.visited) && t.visited.every(id=>Object.hasOwn(appHints,id)) &&

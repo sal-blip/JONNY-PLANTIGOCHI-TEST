@@ -1,5 +1,6 @@
 """Use real touch gestures to finish the first room tour and collect the free spin."""
 import re
+from time import time
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -19,14 +20,16 @@ def checkpoint(page, step):
 
 def swipe(page, start, end):
     cdp = page.context.new_cdp_session(page)
+    stamp=time()
     try:
         for fraction in (0, .4, .8, 1):
             x, y = (a + fraction * (b - a) for a, b in zip(start, end))
             cdp.send('Input.dispatchTouchEvent', {
                 'type': 'touchStart' if fraction == 0 else 'touchMove',
                 'touchPoints': [{'x': x, 'y': y}],
+                'timestamp': stamp+.10*fraction,
             })
-        cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': [], 'timestamp': stamp+.13})
     finally:
         cdp.detach()
 
@@ -146,14 +149,17 @@ def exercise(browser, source):
         assert not page.evaluate('history.state?.gardenTourCare')
         assert page.evaluate(READ_PLANT)['gardenLife']['balance'] == 20
 
-        # A pre-tour garden keeps the ordinary next-day reward reveal.
+        # Returning players see the plant before opening the rewards hub.
         garden.pop('gardenTour')
         page.goto(blank)
         page.evaluate(SEED_SETUP, garden)
         page.goto(url)
-        expect(page.get_by_role('dialog',name='Daily rewards')).to_be_visible()
+        expect(page.get_by_role('dialog',name='Daily rewards')).not_to_be_visible()
         expect(button(page,'Open daily rewards')).not_to_be_visible()
-        taps(page,'Close daily rewards')
+        taps(page,'Rewards ready')
+        page.get_by_role('button',name='Daily rewards',exact=False).tap()
+        expect(page.get_by_role('dialog',name='Daily rewards')).to_be_visible()
+        taps(page,'Close daily rewards','Close menu')
         expect(button(page,'Open toy menu')).to_be_visible()
         assert not errors, errors
     finally:

@@ -1,24 +1,30 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {HOUR as H,DAY,ROOT_TIME,care,careStatus,condition,criticalReminder,deathDeadline,newPlant,readPlant,replant,takeCutting,wake} from '../src/game.js';
+import {HOUR as H,DAY,ROOT_TIME,care,careStatus,condition,isDormant,criticalReminder,deathDeadline,newPlant,readPlant,replant,takeCutting,wake} from '../src/game.js';
 import {careIndicators, foodReadout,waterReadout} from '../src/plantReadout.js';
 import {stepGame,canPlay,dewRules,dewCheckpoint,saveDewCheckpoint,LEVELS} from '../src/pocketPlay.js';
 
 const sprout=()=>wake(care(newPlant(0),'water',0),H);
-test('first sight starts the clock; thirst, rescue and death use real deadlines',()=>{
+test('first sight starts the clock; daily thirst and dormancy allow rescue watering',()=>{
   const seed=care(newPlant(0),'water',0);
   assert.equal(wake(seed,20*DAY,false).stage,'seed');
   assert.equal(wake(seed,20*DAY).lastDrink,20*DAY);
   const p=sprout();
-  for(const [age,label] of [[4*H-1,'healthy'],[4*H,'dry'],[12*H-1,'dry'],[12*H,'critical']])
+  for(const [age,label] of [[24*H-1,'healthy'],[24*H,'dry'],[26*H-1,'dry'],[26*H,'critical']])
     assert.equal(condition(p,H+age),label);
   const lastSip=care({...p,given:['water']},'water',H+DAY-1);
   assert.equal(lastSip.lastDrink,H+DAY-1);assert.deepEqual(lastSip.given,['water']);
-  assert.equal(criticalReminder(lastSip),lastSip.lastDrink+12*H);
-  const dead=care(p,'water',H+DAY);
-  assert.equal(dead.deadAt,H+DAY);assert.equal(dead.book[0].cause,'Thirst');
-  assert.deepEqual(readPlant(JSON.stringify(p),10*DAY),dead);
-  assert.deepEqual(readPlant(JSON.stringify(dead),11*DAY),dead);
+  assert.equal(criticalReminder(lastSip),lastSip.lastDrink+26*H);
+  assert.equal(care(p,'water',H+DAY).lastDrink,H+DAY);
+  const deadline=H+5*DAY;
+  const dormant=readPlant(JSON.stringify(p),deadline-1);
+  assert.equal(dormant.deadAt,null);assert.equal(isDormant(dormant,deadline-1),true);
+  assert.equal(waterReadout(dormant,deadline-1).label,'Dormant');
+  assert.equal(condition(care(dormant,'water',deadline-1),deadline-1),'healthy');
+  const dead=care(dormant,'water',deadline);
+  assert.equal(dead.deadAt,deadline);
+  assert.equal(dead.book[0].cause,'Thirst');
+  assert.deepEqual(wake(dead,deadline+H),dead);
 });
 test('overwatering requires confirmation and separated pours; drain has a strict deadline',()=>{
   const p=sprout();
@@ -26,18 +32,18 @@ test('overwatering requires confirmation and separated pours; drain has a strict
   const wet=care(p,'water',H+1,true);
   assert.equal(condition(wet,H+2),'soggy');
   assert.equal(care(wet,'water',2*H,true).rotAt,null);
-  const justDry=care(wet,'water',5*H,true);assert.equal(justDry.rotAt,null);assert.equal(justDry.lastDrink,5*H);
+  const justDry=care(wet,'water',25*H,true);assert.equal(justDry.rotAt,null);assert.equal(justDry.lastDrink,25*H);
   const rot=care(wet,'water',2*H+1,true),end=deathDeadline(rot);
-  assert.equal(condition(rot,2*H+1),'rootRot');assert.equal(criticalReminder(rot),8*H+1);
+  assert.equal(condition(rot,2*H+1),'rootRot');assert.equal(criticalReminder(rot),27*H+1);
   const rescued=care(rot,'drain',end-1);assert.equal(condition(rescued,end),'healthy');
   assert.equal(rescued.lastDrink,end-1);assert.equal(rescued.rotAt,null);
   assert.equal(care(rot,'drain',end).book[0].cause,'Root rot');
 });
 test('a jar keeps rooting after death; a pot or fresh seed preserves the book and preferences',()=>{
   const p={...sprout(),species:'golden-pothos',stage:'grown',sound:false,scene:'clouds',musicVolume:0,fxVolume:0};
-  const cutAt=H+DAY-1,cut=takeCutting(p,'left',cutAt);
+  const cutAt=51*H-1,cut={...takeCutting(p,'left',cutAt),fungusAt:H,outbreakDue:null};
   assert.equal(takeCutting(cut,'right',cutAt+1).jar.stem,'left');
-  const dead=wake(cut,H+DAY);assert.equal(dead.book.length,1);
+  const dead=wake(cut,51*H);assert.equal(dead.book.length,1);
   assert.equal(dead.book[0].species,'golden-pothos');
   assert.equal(replant(dead,'cutting',cutAt+ROOT_TIME-1),dead);
   const child=replant(dead,'cutting',cutAt+ROOT_TIME);
@@ -108,7 +114,7 @@ test('completed and unavailable care are true no-ops, while dry soil can always 
   const drained=care(soggy,'drain',H+1);
   assert.equal(care(drained,'drain',H+2),drained);
   const complete={...p,given:['water','sun','talk','food']};
-  assert.equal(care(complete,'water',5*H).lastDrink,5*H);
+  assert.equal(care(complete,'water',25*H).lastDrink,25*H);
   const grown=care({...p,stage:'grown',given:['water','sun','talk']},'food',H);
   assert.equal(care(grown,'food',H+1),grown);
   assert.deepEqual(readPlant(JSON.stringify(grown),H+1),grown);
@@ -150,13 +156,13 @@ test('losing resets the saved run and keeps the best level through reload and re
   assert.equal(dewCheckpoint(replant(wake(cleared,H+DAY),'seed',H+DAY)),1);
 });
 
-test('the last half hour allows one safe top-up on healthy soil',()=>{
-  const p=sprout(), opens=p.lastDrink+3.5*H;
+test('the last two hours allows one safe top-up on healthy soil',()=>{
+  const p=sprout(), opens=p.lastDrink+22*H;
   assert.equal(care(p,'water',opens-1),p);
-  assert.equal(careStatus(p,'water',opens-1).confirm,true);
-  assert.equal(waterReadout(p,p.lastDrink).detail,'Safe top-up in 3h 30m');
+  assert.equal(careStatus(p,'water',opens-1).locked,true);
+  assert.equal(waterReadout(p,p.lastDrink).detail,'Safe top-up in 22h');
   assert.equal(waterReadout(p,opens-1).detail,'Safe top-up in 1m');
-  for(const time of [opens,p.lastDrink+4*H-1]){
+  for(const time of [opens,p.lastDrink+24*H-1]){
     assert.equal(careStatus(p,'water',time).topUp,true);
     assert.equal(waterReadout(p,time).label,'Top up');
     const watered=care(p,'water',time);
@@ -165,12 +171,10 @@ test('the last half hour allows one safe top-up on healthy soil',()=>{
     assert.equal(watered.rotAt,null);
     assert.equal(waterReadout(watered,time).fraction,1);
     assert.equal(care(watered,'water',time),watered);
-    assert.equal(condition(watered,time+4*H),'dry');
+    assert.equal(condition(watered,time+24*H),'dry');
   }
-  const soaked=care(p,'water',opens-1,true);
-  assert.equal(careStatus(soaked,'water',opens).locked,true);
   const wet=care(p,'water',p.lastDrink,true);
-  assert.equal(careStatus(wet,'water',opens).confirm,true);
+  assert.equal(careStatus(wet,'water',opens).locked,true);
   assert.equal(care(wet,'water',opens),wet);
   const rotten=care(wet,'water',p.lastDrink+H,true);
   assert.equal(careStatus(rotten,'water',opens).locked,true);
@@ -212,7 +216,7 @@ test('LCD requests a safe first drink and shows all overlapping care needs in a 
   assert.equal(careIndicators(tended,opens).light,'ready');
   assert.equal(careIndicators(tended,p.litAt+DAY).light,'due');
   const now=time+3*DAY;
-  let waiting={...p,lastDrink:now-4*H,companyAt:now-DAY,fedAt:now-2*DAY,litAt:now-DAY};
+  let waiting={...p,lastDrink:now-24*H,companyAt:now-DAY,fedAt:now-2*DAY,litAt:now-DAY};
   assert.deepEqual(careIndicators(waiting,now),{light:'due',icons:['water','sun','food','talk']});
   waiting=care(waiting,'water',now);
   assert.deepEqual(careIndicators(waiting,now),{light:'due',icons:['sun','food','talk']});

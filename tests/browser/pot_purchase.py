@@ -92,9 +92,32 @@ def button(page, name):
     return page.get_by_role("button", name=name, exact=True)
 
 
+def resume_legacy_intro(page):
+    # Resume at the equivalent checkpoint from the former four-spurt tutorial.
+    page.evaluate("""() => new Promise((resolve,reject)=>{
+      const request=indexedDB.open('plantigochi.pocket.garden',1);
+      request.onerror=()=>reject(request.error);
+      request.onsuccess=()=>{
+        const db=request.result, tx=db.transaction('garden','readwrite'), store=tx.objectStore('garden');
+        tx.oncomplete=()=>{db.close();resolve();};
+        tx.onabort=()=>{db.close();reject(tx.error);};
+        const read=store.get('current');
+        read.onsuccess=()=>{
+          const plant=JSON.parse(read.result);
+          delete plant.tutorial.quickStart;
+          store.put(JSON.stringify(plant),'current');
+        };
+      };
+    })""")
+    page.reload()
+
+
 def select_center(page):
+    for label in ("Name your seed", "Keep Monstera"):
+        button(page, label).tap()
+    resume_legacy_intro(page)
     for label in (
-        "Name your seed", "Keep Monstera", "Open toy menu", *(["Next toy item"] * 4),
+        "Open toy menu", *(["Next toy item"] * 4),
         "Back on toy", "Open toy menu", "Choose Care", "Choose Water",
         "Visit my garden", "Open iSEED", "Shop", "Terracotta pot · 12 coins", "Buy", CENTER,
     ):

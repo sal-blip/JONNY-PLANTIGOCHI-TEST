@@ -22,7 +22,7 @@ test('day one pays for a physical pot, with safe caps on repeated care and game 
   p=wake(purchased,morning+HOUR);
   const soaked=care(p,'water',morning+HOUR+1,true);
   assert.equal(soaked.gardenLife.balance,2);
-  for(let n=1;n<=3;n++)p=care(p,'water',morning+(1+4*n)*HOUR);
+  for(let n=1;n<=3;n++)p=care(p,'water',morning+(1+24*n)*HOUR,false,morning);
   assert.equal(p.gardenLife.waters,3);assert.equal(p.gardenLife.balance,6);
   for(let n=1;n<=6;n++)p=earnWin(p,'result'+n,morning,morning);
   assert.equal(p.gardenLife.balance,21);

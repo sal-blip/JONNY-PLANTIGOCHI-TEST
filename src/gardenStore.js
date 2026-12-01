@@ -254,10 +254,10 @@ export function gardenStore(legacyStorage,visible){
         if(plant?.tutorial && next==='game')throw stale();
         switch(current.phase+'-'+next){
           case 'tour-welcome': case 'welcome-name': case 'name-welcome': case 'name-name': break;
-          case 'name-first-water': case 'name-water':
+          case 'name-quick-water': case 'name-first-water': case 'name-water':
             plant=newPlant(Date.now(),draft);
             plant=checkIn(plant,plant.plantedAt);
-            if(next==='first-water'){plant={...plant,tutorial:newTutorial()};next='water';}
+            if(next!=='water'){plant={...plant,tutorial:newTutorial(next==='quick-water')};next='water';}
             firstDay={id:plant.id,visitCoins:lifeOf(plant).balance};
             plant=milestone(plant,'name','Named the seed '+plant.name+'.',plant.plantedAt);
             break;

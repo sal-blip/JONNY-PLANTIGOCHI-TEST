@@ -10,7 +10,7 @@ function living(t){
 test('outbreak intervals persist and discovery requires an eligible active plant',()=>{
   const t=5*DAY,p=living(t);
   assert.ok(wake(p,t+HOUR,false).fungusAt===null);
-  for(const locked of [newPlant(t),{...p,outbreakDue:t+HOUR},{...p,rotAt:t},{...p,lastDrink:t-12*HOUR}])
+  for(const locked of [newPlant(t),{...p,outbreakDue:t+HOUR},{...p,rotAt:t},{...p,lastDrink:t-26*HOUR}])
     assert.equal(discoverFungus(locked,t).fungusAt,null);
   const sick=discoverFungus(p,t);
   assert.equal(sick.fungusAt,t);
@@ -18,10 +18,12 @@ test('outbreak intervals persist and discovery requires an eligible active plant
   assert.deepEqual(readPlant(JSON.stringify(sick),t+HOUR),sick);
   assert.equal(earnedAt(sick,t+2*HOUR),earnedAt(p,t));
   assert.ok(growthHolds(sick,t).includes('First Aid'));
-  const watered=care(sick,'water',t+4*HOUR);
+  const watered=care(sick,'water',t+DAY);
   assert.equal(watered.fungusAt,t);
-  assert.equal(treatFungus(watered,t-1,t+5*HOUR),watered);
-  const end=t+FUNGUS_WINDOW-1,cured=treatFungus(watered,t,end);
+  assert.equal(treatFungus(watered,t-1,t+DAY+HOUR),watered);
+  const end=t+FUNGUS_WINDOW-1;
+  const tended=care(care(care(watered,'sun',t+DAY),'sun',t+2*DAY),'food',t+2*DAY);
+  const cured=treatFungus(care(tended,'water',t+2*DAY),t,end);
   assert.equal(cured.fungusAt,null);
   assert.ok(cured.outbreakDue>=end+36*HOUR && cured.outbreakDue<=end+60*HOUR);
   assert.equal(earnedAt(cured,end),sick.earned);
@@ -31,18 +33,19 @@ test('outbreak intervals persist and discovery requires an eligible active plant
 });
 test('earliest rescue deadline wins; cure at deadline records exactly one leaf and a dead plant can replant',()=>{
   const t=4*DAY,p=discoverFungus(living(t),t);
-  for(const [lastDrink,rotAt,cause] of [[t,null,'Fungus'],[t-13*HOUR,null,'Thirst'],[t-12*HOUR,null,'Thirst'],[t-4*HOUR,t,'Root rot']]){
-    const dead=treatFungus({...p,lastDrink,rotAt},t,t+12*HOUR);
+  const end=t+FUNGUS_WINDOW;
+  for(const [rotAt,cause] of [[null,'Fungus'],[t-1,'Root rot']]){
+    const dead=treatFungus({...p,rotAt},t,end);
     assert.equal(dead.book.length,1);assert.equal(dead.book[0].cause,cause);
-    assert.equal(wake(dead,t+2*DAY).book.length,1);
-    assert.equal(replant(dead,'seed',t+13*HOUR).fungusAt,null);
+    assert.equal(wake(dead,end+DAY).book.length,1);
+    assert.equal(replant(dead,'seed',end+HOUR).fungusAt,null);
   }
-  assert.equal(readPlant(JSON.stringify(wake(p,t+12*HOUR)),t+13*HOUR).book[0].cause,'Fungus');
+  assert.equal(readPlant(JSON.stringify(wake(p,end)),end+HOUR).book[0].cause,'Fungus');
 });
 test('a sick adult cannot graduate or provide a cutting, but drainage and rescue remain independent',()=>{
   const t=4*DAY,p=discoverFungus({...living(t),stage:'grown'},t);
   assert.equal(graduate(p,p.id,0,t),p);assert.equal(takeCutting(p,'left',t),p);
-  assert.equal(criticalReminder(p),t+12*HOUR);
+  assert.equal(criticalReminder(p),t+26*HOUR);
   const drained=care({...p,extraPour:t-2*HOUR,rotAt:t},'drain',t);
   assert.equal(drained.fungusAt,t);assert.equal(drained.rotAt,null);
   const cured=treatFungus(drained,t,t+1);

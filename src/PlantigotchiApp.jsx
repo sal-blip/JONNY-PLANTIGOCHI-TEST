@@ -1,7 +1,7 @@
 import React,{memo,useEffect,useRef,useState} from 'react';
 import PlantPixel from './PlantPixel.jsx';
 import {ACTIONS,DAY,HOUR,WEEK,careStatus,condition,earnedAt,growthHolds,growthOrder,
-  healthLabels,moodOf,nextMilestone,stageLabel,timeLeft,toyVarietyName} from './game.js';
+  healthLabels,isDormant,moodOf,nextMilestone,stageLabel,timeLeft,toyVarietyName} from './game.js';
 import SpecimenPortrait from './SpecimenPortrait.jsx';
 import './PlantigotchiApp.css';
 
@@ -49,9 +49,9 @@ function Dashboard({plant,now}){
   const severity=plant.fungusAt==null?0:Math.min(3,1+Math.floor(Math.max(0,now-plant.fungusAt)/(4*HOUR)));
   return <section className="toy-dashboard">
     <div className="toy-specimen">
-      <div className="toy-readout"><PlantPixel species={plant.species} stage={plant.stage} condition={soil} mood={mood}
+      <div className="toy-readout"><PlantPixel species={plant.species} firstLeaf={plant.firstLeaf} stage={plant.stage} condition={soil} mood={mood}
         outbreak={severity} hungry={care.food.due} lowLight={care.sun.due} seedSteps={plant.tutorial?.blocks}/></div>
-      <div><small>{toyVarietyName(plant.species)} · Gen {plant.generation}</small><h2>{plant.name}</h2><p>{dead?'Pressed leaf':stageLabel(plant)}</p></div>
+      <div><small>{toyVarietyName(plant.species)} · Gen {plant.generation}</small><h2>{plant.name}</h2><p>{dead?'Pressed leaf':isDormant(plant,now)?'Dormant · Water to wake':stageLabel(plant)}</p></div>
     </div>
     {dead?<p>Find this plant in the Leaf Book. Return to the keychain to start again.</p>:<>
       <GrowthTimeline label="Growth to full maturity" elapsed={earned} duration={WEEK} weekly/>
@@ -106,10 +106,10 @@ function Guide(){
   return <section className="toy-handbook"><h2>Toy guide</h2>
     <details open><summary>Using the keychain</summary><p>Press Heart to open the menu or choose an action. Use the arrows to browse and Back to return to your plant. On a keyboard, use the arrows, Enter and Escape.</p>
     <p>Swipe up from the toy to visit your garden. In the garden, tap the phone for iSEED, or swipe to return to the toy.</p></details>
-    <details><summary>Water, light, food and company</summary><p>Water your seed once. After sprouting, it needs a drink every four hours. The water meter lets you top up 30 minutes early. Extra pours can soak the soil. Use Drain if root rot appears. At 12 hours without water a plant becomes critically thirsty, and at 24 hours it dies. You can turn on reminders under App &amp; data → Plant alerts.</p>
+    <details><summary>Water, light, food and company</summary><p>Water your seed once. After sprouting, water about once a day. You can top up two hours early. At 26 hours without water, the plant wilts and growth pauses. After two days it goes dormant. Water it to wake it up before five days without a drink. Extra pours can soak the soil. Use Drain if root rot appears. You can turn on reminders under App &amp; data → Plant alerts.</p>
     <p>Give sunlight daily and food every two days. Both become available eight hours early. Kind words and games improve mood. The badges above the meters tell you which needs are ready.</p></details>
     <details><summary>Growth and First Aid</summary><p>A watered seed normally sprouts after one hour. With steady care it becomes young at three days, changes again at five, and matures at seven days of earned growth. Critical thirst, overdue food or light, root rot and fungus gnats pause growth.</p>
-    <p>Once an outbreak appears, use G-NAT ASSASSIN in First Aid within 12 hours. Drain root rot within 12 hours, too. In Growth, a 50-coin Growth Spurt can advance up to a quarter of the current stage once care needs are met. Use Rename plant in the same menu to change its name.</p></details>
+    <p>Once an outbreak appears, use G-NAT ASSASSIN in First Aid within 50 hours. Drain root rot within 50 hours, too. In Growth, a 50-coin Growth Spurt can advance up to a quarter of the current stage once care needs are met. Use Rename plant in the same menu to change its name.</p></details>
     <details><summary>Play and earn coins</summary><p>All three games open when you name your seed. Steer a cutting toward suns in Vine Trail, catch drops in Dew Catch, or flip seed packets to match leaves in Leaf Pairs. Press Back to pause or hold Back to exit. Daily visits earn 10–30 coins. Open Daily rewards on iSEED to see your week. Timely watering earns 2 up to three times a day, and game wins earn 3 up to five times a day.</p></details>
     <details><summary>Bring a grown plant home</summary><p>Choose a garden spot on the keychain or open Inventory in iSEED. Place your grown plant, then return to the keychain to choose and name a free seed. Each different species you raise fills another square in your collection.</p><p>Before moving a healthy mature plant, you can take a cutting. The garden’s Cutting Jar roots it in 12 hours. If a plant dies, the Leaf Book keeps its pressed leaf.</p></details>
   </section>;

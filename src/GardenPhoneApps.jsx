@@ -5,7 +5,7 @@ import GardenJournal from './GardenJournal.jsx';
 import {leaveEditor,newJournalSession} from './journalDrafts.js';
 import {RecordControls} from './GardenRecord.jsx';
 import GardenCamera from './GardenCamera.jsx';
-import {catalog,itemPrice,itemSlotsFor,canSetItem,fitsBackupChange,framePhoto,lifeOf,storeItem} from './gardenEconomy.js';
+import {catalog,itemPrice,itemSlotsFor,canSetItem,fitsBackupChange,framePhoto,lifeOf,storeItem,setWishlistPlant,enterWindowsillShow} from './gardenEconomy.js';
 import {allGardenViews,speciesName} from './gardenLayout.js';
 import './gardenMarket.css';
 
@@ -27,7 +27,7 @@ function phonePlacementError(plant,request){
 
 /** App owns the raised/lowered surface and current route. Keep its contents
  * mounted while lowered so journal forms, library articles and scrolling survive. */
-export function useGardenPhoneApps({page,open,plant,now,musicVolume,commit,beginPlacement,homePlant,roomRef,raised=true,playingRecordId,onSelectRecord}){
+export function useGardenPhoneApps({page,open,plant,now,musicVolume,commit,beginPlacement,homePlant,roomRef,raised=true,playingRecordId,onSelectRecord,showEntry,onShowEntered}){
   const [itemId,setItemId]=useState(null),[journal,setJournal]=useState(newJournalSession);
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState(null);
   const pending=useRef(false),alive=useRef(false),route=useRef(null),handedOff=useRef(false);
@@ -98,7 +98,7 @@ export function useGardenPhoneApps({page,open,plant,now,musicVolume,commit,begin
   }
   let app=null;
   if(plant && (page==='shop' || page==='inventory')){
-    app=<GardenShop busy={busy} raised={raised} notice={notice?.page===page?notice.text:null} clearNotice={()=>setNotice(null)} plant={plant} homePlant={homePlant} initialTab={page==='inventory'?'bag':'shop'} onTabChange={tab=>navigate(tab==='bag'?'inventory':'shop')} onPlace={place} inspect={inspect}/>;
+    app=<GardenShop busy={busy} raised={raised} notice={notice?.page===page?notice.text:null} clearNotice={()=>setNotice(null)} plant={plant} homePlant={homePlant} initialTab={page==='inventory'?'bag':'shop'} onTabChange={tab=>navigate(tab==='bag'?'inventory':'shop')} onPlace={place} inspect={inspect} onWishlist={(sku,saved)=>change(p=>setWishlistPlant(p,sku,saved))}/>;
   }else if(plant && page==='journal'){
     app=<GardenJournal plant={plant} tab={journal.tab} session={journal} setSession={setJournal} onTabChange={journalPage} change={operation=>change(operation,false)} busy={busy}/>;
   }else if(plant && page==='plantigotchi'){
@@ -113,7 +113,11 @@ export function useGardenPhoneApps({page,open,plant,now,musicVolume,commit,begin
     </ShopItemDetail>:<div className="garden-page"><p role="status">This item is no longer available.</p>
       <div className="menu-items"><button onClick={back}>Back to Inventory</button></div></div>;
   }else if(page==='postcard'){
-    app=<GardenCamera roomRef={roomRef} raised={raised} views={allGardenViews(plant.graduates)}/>;
+    app=<GardenCamera roomRef={roomRef} raised={raised} views={allGardenViews(plant.graduates)} showEntry={showEntry} enterShow={async ()=>{
+      const saved=await change(p=>enterWindowsillShow(p,showEntry.week,Date.now()));
+      if(saved)onShowEntered();
+      return saved;
+    }}/>;
   }
   return {
     content:app && <>{app}{notice?.page===page && notice.itemId===itemId && <p role="status">{notice.text}</p>}</>,

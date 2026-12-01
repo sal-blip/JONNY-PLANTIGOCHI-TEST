@@ -59,7 +59,7 @@ test('a name follows its plant through a backup, graduation or death',async()=>{
   const {graduate,plantName}=await import('../src/game.js');
   const seed=newPlant(0,'Aki');
   const sprout=wake(care(seed,'water',1),HOUR);
-  const dead=wake(sprout,HOUR+DAY);
+  const dead=wake({...sprout,fungusAt:HOUR,outbreakDue:null},51*HOUR);
   assert.equal(dead.book[0].name,'Aki');
   const grown={...sprout,stage:'grown',earned:WEEK};
   const next=graduate(grown,grown.id,0,HOUR+1);

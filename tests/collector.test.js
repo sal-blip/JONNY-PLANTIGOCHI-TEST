@@ -20,13 +20,12 @@ test('company from words or play is independent of physical care and growth',()=
   assert.equal(reminderSchedule(p,true,9*H).companyDue,33*H);
 });
 test('overdue care pauses earned time offline and resumes from the rescue',()=>{
-  let p=sprout();assert.equal(earnedAt(p,20*H),13*H);
-  p=care(p,'water',20*H);assert.equal(earnedAt(p,24*H),17*H);
-  p=care(p,'water',25*H);assert.equal(earnedAt(p,30*H),18*H);
-  p=care(p,'sun',30*H);assert.equal(earnedAt(p,31*H),19*H);
-  p=care(p,'water',37*H);p=care(p,'water',49*H);
-  assert.equal(earnedAt(p,52*H),earnedAt(p,49*H));p=care(p,'food',52*H);
-  assert.equal(earnedAt(p,53*H),earnedAt(p,52*H)+H);
+  let p=sprout();assert.equal(earnedAt(p,40*H),27*H);
+  p=care(p,'water',40*H);assert.equal(earnedAt(p,41*H),27*H);
+  p=care(p,'sun',41*H);assert.equal(earnedAt(p,42*H),28*H);
+  assert.equal(earnedAt(p,54*H),earnedAt(p,51*H));
+  p=care(p,'food',54*H);
+  assert.equal(earnedAt(p,55*H),earnedAt(p,54*H)+H);
 });
 test('successive seven-day generations fill a room, graduate once and keep the whole collection in a backup',()=>{
   let p=newPlant(0);let first;
@@ -189,9 +188,10 @@ test('a grown plant from an earlier build gets a single inventory entry; interru
   const current=readPlant(JSON.stringify(legacy),H);
   assert.equal(current.waitingPlants[0].id,current.id);
   assert.equal(wake(current,H),current);
-  const dead=wake(current,H+DAY);
-  const next=replant(dead,'seed',H+DAY);
-  const placed=graduate(next,current.id,0,H+DAY);
+  const death=H+50*H;
+  const dead=wake({...current,fungusAt:H,outbreakDue:null},death);
+  const next=replant(dead,'seed',death);
+  const placed=graduate(next,current.id,0,death);
   assert.equal(placed.id,next.id);assert.equal(placed.graduates[0].id,current.id);
   assert.deepEqual(placed.waitingPlants,[]);
   const invalid={...current,waitingPlants:[...current.waitingPlants,...current.waitingPlants]};

@@ -561,3 +561,23 @@ test('concurrent token purchases and redemptions have one debit and one prize',a
   assert.equal(tokenBalance(result.gardenLife),0);
   assert.equal(result.waitingPlants.length,1);
 });
+
+test('a new quick-start garden saves a free sprout once and keeps the first leaf across reloads',async t=>{
+  const {care,DAY,giftFirstSprout,wake}=await import('../src/game.js');
+  const db=installation(t).store();
+  const title=await db.setup(await db.read(),'name');
+  const seed=await db.setup(title,'quick-water','Fern');
+  const first=seed.plant.plantedAt;
+  assert.equal(giftFirstSprout(seed.plant,first),seed.plant);
+  const watered=await db.update(seed,p=>care(p,'water',first));
+  const ready=await db.update(watered,p=>giftFirstSprout(p,first));
+  assert.equal(ready.phase,'game');
+  assert.equal(ready.plant.stage,'sprout');
+  assert.equal(ready.plant.gardenLife.balance,12);
+  const leaf=wake(ready.plant,first+DAY);
+  assert.equal(leaf.firstLeaf,true);
+  assert.equal(giftFirstSprout(leaf,first+DAY),leaf);
+  assert.equal(wake(leaf,first+DAY),leaf);
+  const {readPlant}=await import('../src/game.js');
+  assert.deepEqual(readPlant(JSON.stringify(leaf),first+DAY),leaf);
+});

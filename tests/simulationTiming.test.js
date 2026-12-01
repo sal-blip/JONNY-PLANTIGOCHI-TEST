@@ -12,7 +12,7 @@ const makeSprout = () => wake(care(newPlant(t-3*HOUR),'water',t-3*HOUR),t-2*HOUR
 const reload = (plant,now) => readPlant(JSON.stringify(plant),now);
 
 test('a delayed confirmed pour preserves the real watering, wallet and reloadable garden',()=>{
-  const time=t+2*HOUR;
+  const time=t+22*HOUR;
   const watered=care(makeSprout(),'water',time);
   assert.equal(careStatus(watered,'water',time-2000).locked,true);
   assert.deepEqual(careStatus(watered,'water',time-500),careStatus(watered,'water',time));
@@ -24,7 +24,7 @@ test('a delayed confirmed pour preserves the real watering, wallet and reloadabl
 });
 
 test('recovery discards only the known invalid older v3 extra pour, retaining the actual drink and garden',()=>{
-  const time=t+2*HOUR;
+  const time=t+22*HOUR;
   const watered=care({...makeSprout(),sound:false,dewCleared:9},'water',time);
   const broken={...watered,extraPour:time-1000,message:'Squelch. My socks are soaked.'};
   const fixed=reload(broken,time+1);
@@ -51,7 +51,7 @@ test('rolling the clock behind an established care action cannot reorder the pla
   assert.strictEqual(graduate(stock,stock.id,0,t-4*HOUR),stock);
   const moved=graduate(stock,stock.id,0,t+HOUR);
   assert.deepEqual(reload(moved,t),moved);
-  const dead=wake(stock,t+2*DAY);
+  const dead=wake({...stock,fungusAt:t+HOUR,outbreakDue:null},t+3*DAY);
   assert.strictEqual(replant(dead,'seed',dead.deadAt-1),dead);
   assert.equal(replant(dead,'seed',dead.deadAt).stage,'seed');
 });

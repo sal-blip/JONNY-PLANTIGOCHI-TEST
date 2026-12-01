@@ -67,15 +67,15 @@ async function fixture(t){
 }
 
 test('a failed rescue reminder survives closing the game, retries both watering deadlines, and acknowledges only the saved job',async t=>{
-  const f=await fixture(t),start=Date.now()-13*HOUR,p=sprout(start);
+  const f=await fixture(t),start=Date.now()-27*HOUR,p=sprout(start);
   await f.save(p);assert.equal((await f.sync()).status,'confirmed');
-  const first=await f.read(),rescue=care(p,'water',start+13*HOUR);
+  const first=await f.read(),rescue=care(p,'water',start+27*HOUR);
   await assert.rejects(f.save(rescue,true));
   assert.equal((await f.read()).id,first.id);
   await f.save(rescue);const pending=await f.read();
   assert.notEqual(pending.id,first.id);
-  assert.equal(pending.body.dryDue,rescue.lastDrink+4*HOUR);
-  assert.equal(pending.body.criticalDue,rescue.lastDrink+12*HOUR);
+  assert.equal(pending.body.dryDue,rescue.lastDrink+24*HOUR);
+  assert.equal(pending.body.criticalDue,rescue.lastDrink+26*HOUR);
   f.server.send=async()=>new Response(null,{status:503});
   await assert.rejects(f.background(),/pending/);
   assert.equal((await f.read()).at,undefined);
@@ -91,7 +91,7 @@ test('a failed rescue reminder survives closing the game, retries both watering 
 });
 
 test('a second watering committed before the first network reply is sent and acknowledged separately',async t=>{
-  const f=await fixture(t),p=sprout(Date.now()-6*HOUR);
+  const f=await fixture(t),p=sprout(Date.now()-28*HOUR);
   await f.save(p);
   const arrival=Promise.withResolvers(),release=Promise.withResolvers();
   f.server.send=async body=>{
@@ -99,11 +99,11 @@ test('a second watering committed before the first network reply is sent and ack
     return Response.json({nextDue:body.dryDue});
   };
   const flight=f.background();await arrival.promise;
-  const newer=care(p,'water',p.lastDrink+5*HOUR);
+  const newer=care(p,'water',p.lastDrink+25*HOUR);
   await f.save(newer);const job=await f.read();
   release.resolve();await flight;
-  assert.deepEqual(f.requests.map(req=>req.body.dryDue),[p.lastDrink+4*HOUR,newer.lastDrink+4*HOUR]);
-  assert.equal((await f.read()).id,job.id);assert.equal((await f.read()).nextDue,newer.lastDrink+4*HOUR);
+  assert.deepEqual(f.requests.map(req=>req.body.dryDue),[p.lastDrink+24*HOUR,newer.lastDrink+24*HOUR]);
+  assert.equal((await f.read()).id,job.id);assert.equal((await f.read()).nextDue,newer.lastDrink+24*HOUR);
 });
 
 test('provider retirement renews the subscription and reuses the saved event identities; a gesture-only provider requests reconnect',async t=>{
@@ -125,8 +125,8 @@ test('provider retirement renews the subscription and reuses the saved event ide
 });
 
 test('an older tab can still water, decline and re-enable alerts without a stale job undoing it',async t=>{
-  const f=await fixture(t),p=sprout(Date.now()-10*HOUR);await f.save(p);
-  const recent=care(p,'water',Date.now()-4*HOUR-1000);
+  const f=await fixture(t),p=sprout(Date.now()-50*HOUR);await f.save(p);
+  const recent=care(p,'water',Date.now()-24*HOUR-1000);
   const schedule=reminderSchedule(recent,false);
   await f.write(records=>records.put(JSON.stringify(recent),'current'));
   await f.cache.put('/notice-schedule',Response.json(schedule));

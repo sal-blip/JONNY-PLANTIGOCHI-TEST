@@ -87,8 +87,9 @@ export function ShopItemDetail({item,move,store,savePhoto,busy,inRoom=false,potO
 }
 const kindLabel={pot:'Individual pot',frame:'Personal photo',plant:'Grown garden plant',decor:'Room decoration'};
 
-function ShopPreview({sku,plant,busy,notice,onBack,onBuy}){
+function ShopPreview({sku,plant,busy,notice,onBack,onBuy,onWishlist}){
   const dialog=useRef(null);
+  const wished=lifeOf(plant).wishlist?.includes(sku) ?? false;
   const product=catalog[sku],price=itemPrice(plant,sku),balance=lifeOf(plant).balance;
   useLayoutEffect(()=>{
     const element=dialog.current;
@@ -103,6 +104,8 @@ function ShopPreview({sku,plant,busy,notice,onBack,onBuy}){
       <h2 id="shop-look-name">{product.name}</h2>
       <p className="shop-look-price"><img src="/art/iseed-coin.png" width="19" height="19" alt=""/>{price} Garden Coins</p>
       {balance<price && <p>You need {price-balance} more coins.</p>}
+      {!plant.tutorial && product.kind==='plant' && <button type="button" className="shop-wishlist"
+        aria-pressed={wished} disabled={busy} onClick={()=>onWishlist(sku,!wished)}>{wished?'Saved to wishlist':'Save to wishlist'}</button>}
       {notice && <p role="status">{notice}</p>}
       <div className="shop-look-actions">
         <button type="button" autoFocus disabled={busy} onClick={onBack}>Back</button>
@@ -111,9 +114,10 @@ function ShopPreview({sku,plant,busy,notice,onBack,onBuy}){
     </div>
   </dialog>;
 }
-export default function GardenShop({plant,homePlant,onPlace,inspect,initialTab='shop',onTabChange,busy,notice,clearNotice,raised}){
+export default function GardenShop({plant,homePlant,onPlace,inspect,initialTab='shop',onTabChange,busy,notice,clearNotice,raised,onWishlist}){
   const startTab=initialTab==='bag'?'bag':'shop';
   const [tab,setTab]=useState(startTab);
+  const [wishlistOnly,setWishlistOnly]=useState(false);
   const [compare,setCompare]=useState(false),[previewSku,setPreviewSku]=useState(null);
   function preview(sku){clearNotice();setPreviewSku(sku);}
   async function buy(){
@@ -130,9 +134,11 @@ export default function GardenShop({plant,homePlant,onPlace,inspect,initialTab='
     </div>
     {tab==='shop' && <div className="shop-compare">
       <label><input type="checkbox" checked={compare} onChange={e=>setCompare(e.target.checked)}/> Compare garden sizes</label>
+      {!plant.tutorial && <label><input type="checkbox" checked={wishlistOnly} onChange={e=>setWishlistOnly(e.target.checked)}/> My wishlist</label>}
+      {wishlistOnly && !g.wishlist?.length && <p>Open a plant to save it to your wishlist.</p>}
       {compare && <p>Each item is shown beside a terracotta pot at windowsill depth.</p>}
     </div>}
-    {tab==='shop'?<div className="shop-list">{Object.entries(catalog).filter(([,product])=>!product.retired).map(([sku,p])=><button key={sku}
+    {tab==='shop'?<div className="shop-list">{Object.entries(catalog).filter(([sku,product])=>!product.retired && (!wishlistOnly || g.wishlist?.includes(sku))).map(([sku,p])=><button key={sku}
       aria-label={p.name+' · '+itemPrice(plant,sku)+' coins'} aria-haspopup="dialog" disabled={Boolean(plant.tutorial && (plant.tutorial.step!=='pot' || sku!=='terra'))}
       onClick={()=>preview(sku)}>
       {compare?<SizeComparison sku={sku}/>:<ItemArt sku={sku}/>}<span>{p.name}<small>{kindLabel[p.kind]}</small></span>
@@ -144,7 +150,7 @@ export default function GardenShop({plant,homePlant,onPlace,inspect,initialTab='
         <span>{catalog[item.sku].name}<small>{item.slot===null?'In inventory':'In the room'}</small></span><ChevronRight size={16}/></button>)}
         {!g.items.length && !plant.waitingPlants?.length && <p><ShoppingBag size={16}/> Your pots and decorations will appear here.</p>}
         {plant.graduates.some(p=>p.source==='shop') && <p>Purchased plants live in their garden spots.</p>}</div>}
-    {previewSku && tab==='shop' && raised && <ShopPreview sku={previewSku} plant={plant} busy={busy} notice={notice} onBack={()=>preview(null)} onBuy={buy}/>}
+    {previewSku && tab==='shop' && raised && <ShopPreview sku={previewSku} plant={plant} busy={busy} notice={notice} onBack={()=>preview(null)} onBuy={buy} onWishlist={onWishlist}/>}
     <p className="garden-footnote">Visit Daily rewards to see your seven-day coin calendar. Healthy watering earns 2 up to three times a day. Game wins earn 3 up to five times a day.</p>
   </div>;
 }

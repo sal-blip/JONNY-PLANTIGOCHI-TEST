@@ -38,18 +38,8 @@ def play(browser, source):
     page.evaluate(SEED_SETUP, None)
     page.goto(url)
     taps(page, "Take a peek", "Next", "Continue", "Continue", "Begin setup", "Name your seed", "Keep Monstera")
-    expect(page.get_by_text("Press my heart button to open the menu.", exact=False)).to_be_visible()
-    expect(button(page, "Play a game")).to_have_count(0)
-    taps(page, "Open toy menu", "Previous toy item")
-    expect(page.get_by_text("Field Guide has tips", exact=False)).to_be_visible()
-    page.reload()
-    taps(page, "Open toy menu", "Back on toy", "Open toy menu")
-    for text in ("Play has Vine Trail", "Growth shows", "First Aid helps"):
-        taps(page, "Next toy item")
-        expect(page.get_by_text(text, exact=False)).to_be_visible()
-    expect(page.get_by_text("Press Back to return to your seed for water.", exact=False)).to_be_visible()
-    taps(page, "Back on toy")
     expect(page.get_by_text("Time for my first drink!", exact=False)).to_be_visible()
+    expect(button(page, "Play a game")).to_have_count(0)
     page.reload()
     taps(page, "Open toy menu")
     expect(page.get_by_text("Press my heart to choose Care.", exact=True)).to_be_visible()
@@ -152,7 +142,7 @@ def play(browser, source):
     assert all(portraits.count(pair) == 2 for pair in portraits)
     leave()
     taps(page, "Open toy menu", "Choose Care", "Choose Water")
-    expect(button(page, "Visit my garden")).to_be_visible()
+    expect(button(page, "Use gifted Growth Spurt")).to_be_visible()
     assert not errors, errors
     ctx.close()
 

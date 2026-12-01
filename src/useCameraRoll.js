@@ -28,6 +28,7 @@ export function useCameraRoll(){
     try{await deviceGarden.saveCameraPhoto(id,file);setWarning('');}
     catch{memory.current.set(id,file);setWarning('Device storage is unavailable. Save this photo before leaving the camera.');}
     setKeys(list=>[id,...list]);select(null);
+    return id;
   }
   return {keys,selected,select,photo:key && loaded?.key===key?loaded:null,add,warning};
 }

@@ -183,12 +183,7 @@ def first_visit(browser, source):
         taps(page, "Take a peek")
         cotton = audible(page, "cotton")
         taps(page, "Next", "Continue", "Continue", "Begin setup", "Name your seed", "Keep Monstera",
-             "Open toy menu", *(["Next toy item"] * 4), "Back on toy", "Open toy menu", "Choose Care",
-             "Choose Water", "Visit my garden", "Open iSEED", "Shop", "Terracotta pot · 12 coins", "Buy",
-             "Place at Center of the living room windowsill", "Buy for 12 coins", "Return to my seed",
-             "Open toy menu", "Next toy item", "Next toy item", "Choose Growth", "Choose Growth Spurt")
-        for _ in range(4):
-            taps(page, "Choose Spend 50 coins")
+             "Open toy menu", "Choose Care", "Choose Water", "Use gifted Growth Spurt")
         taps(page, "Play Vine Trail", "Play heart")
         assert [t["role"] for t in tracks(page)] == ["cotton"], tracks(page)
         assert audible(page, "cotton")["id"] == cotton["id"]
@@ -196,7 +191,7 @@ def first_visit(browser, source):
         claim.wait_for(timeout=20000)
         expect(page.get_by_text('Find Dew Catch and Leaf Pairs', exact=False)).to_be_visible()
         claim.tap()
-        page.wait_for_function("document.querySelector('.garden-purse span')?.textContent === '20'")
+        page.wait_for_function("document.querySelector('.garden-purse span')?.textContent === '32'")
         from garden_tour import checkpoint, expect_room_centered, swipe
 
         checkpoint(page, "garden")

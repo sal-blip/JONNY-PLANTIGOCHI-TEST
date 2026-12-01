@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import {company,wake} from './game.js';
-import {earnWin,lifeOf} from './gardenEconomy.js';
+import {earnWin,lifeOf,recordVineBest} from './gardenEconomy.js';
 import {settleDewLesson} from './firstVisit.js';
 
 import {newVine,stepVine,VINE_STEP_MS} from './vineTrail.js';
@@ -23,10 +23,11 @@ export function saveDewCheckpoint(plant, cleared) {
   return {...plant, dewRunCleared:cleared, dewCleared:Math.max(plant.dewCleared, cleared)};
 }
 
-export function savePlayedRound(plant,name,phase,level,receipt,startedAt,time,practiceRound=false,plantTime=time){
+export function savePlayedRound(plant,name,phase,level,receipt,startedAt,time,practiceRound=false,plantTime=time,score=0){
   let p=wake(plant,plantTime);
   if(practiceRound && (p.dewLesson?.status!=='round' || (p.dewLesson.game ?? 'dew')!==name))return p;
   if(p.deadAt!==null)return practiceRound?settleDewLesson(p,'skipped'):p;
+  if(name==='vine')p=recordVineBest(p,score);
   if(name==='dew' && (!practiceRound || phase==='won'))p=saveDewCheckpoint(p,phase==='won'?level:0);
   if(practiceRound && name==='vine'){
     if(phase==='milestone'){
@@ -36,7 +37,7 @@ export function savePlayedRound(plant,name,phase,level,receipt,startedAt,time,pr
     }
     return settleDewLesson(company(p,plantTime),phase);
   }
-  if(phase==='won')p=earnWin(p,receipt,startedAt,time);
+  if(phase==='won' && (name!=='vine' || score<=5))p=earnWin(p,receipt,startedAt,time);
   p=company(p,plantTime);
   return practiceRound?settleDewLesson(p,phase,lifeOf(p).wins.includes(receipt)?3:0):p;
 }
@@ -146,14 +147,14 @@ export function usePocketPlay(plant,paused,onFinish) {
   useEffect(() => { if (game && !active) dispatch({type:'exit'}); },[game,active]);
   const lastResult=useRef(null);
   // The fifth sun earns the usual win once, while steering continues.
-  const result=active?.name==='vine' && active.phase!=='lost' && !(active.lesson && active.phase==='won') ? active.reward :
+  const result=active?.name==='vine' && !['lost','won'].includes(active.phase) ? active.reward :
     active && ['won','lost'].includes(active.phase) ? active : null;
   useEffect(() => {
     if(!result){lastResult.current=null;return;}
     if(lastResult.current===result)return;
     lastResult.current=result;
     const tutorialMilestone=active.lesson && active.name==='vine' && result===active.reward;
-    onFinish(result.name,tutorialMilestone?'milestone':result.phase,result.level,crypto.randomUUID(),result.startedAt,result.finishedAt,Boolean(active.lesson));
+    onFinish(result.name,tutorialMilestone?'milestone':result.phase,result.level,crypto.randomUUID(),result.startedAt,result.finishedAt,Boolean(active.lesson),result.count ?? (result===active.reward?5:0));
   },[result,onFinish]);
   useEffect(() => {
     if (!active || paused || (active.lesson || active.name!=='dew') && active.phase==='lost') return;

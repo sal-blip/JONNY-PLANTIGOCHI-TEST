@@ -7,13 +7,17 @@ import { audioLevels } from './audioLevels.js';
 export const HOUR = 60 * 60 * 1000;
 export const DAY = 24 * HOUR;
 export const WEEK = 7 * DAY;
-export const WATER_INTERVAL = 4 * HOUR;
-const WATER_TOP_UP_WINDOW = HOUR / 2;
+export const WATER_INTERVAL = DAY;
+const WATER_TOP_UP_WINDOW = 2 * HOUR;
+const WET_POUR_WINDOW = 4 * HOUR;
 const soakedMessage = 'Squelch. My socks are soaked.';
 export const MATURE_CARE_DELAY = 4 * HOUR;
-const CRITICAL_WATER_AGE = 12 * HOUR;
-const ROT_RESCUE_WINDOW = 12 * HOUR;
-export const FUNGUS_WINDOW = 12 * HOUR;
+const CRITICAL_WATER_AGE = 26 * HOUR;
+const DORMANT_WATER_AGE = 48 * HOUR;
+const FATAL_WATER_AGE = 5 * DAY;
+const CARE_GRACE = 2 * HOUR;
+const ROT_RESCUE_WINDOW = 50 * HOUR;
+export const FUNGUS_WINDOW = 50 * HOUR;
 const nextOutbreak = now => now + 36 * HOUR + Math.floor(Math.random() * (DAY + 1));
 export const KEY = 'jonny.plantigochi.v1';
 export const ACTIONS = ['water', 'sun', 'talk', 'food'];
@@ -84,14 +88,20 @@ export function condition(p, now = Date.now()) {
   return p.extraPour !== null ? 'soggy' : 'healthy';
 }
 
+export function isDormant(p, now){
+  return p.deadAt===null && p.rotAt===null && p.lastDrink!==null && now>=p.lastDrink+DORMANT_WATER_AGE;
+}
+
 export function soilDeadline(p) {
-  if (p.lastDrink === null || p.deadAt !== null) return null;
-  return p.rotAt === null ? p.lastDrink + DAY : p.rotAt + ROT_RESCUE_WINDOW;
+  if(p.lastDrink===null || p.deadAt!==null)return null;
+  return p.rotAt===null?p.lastDrink+FATAL_WATER_AGE:p.rotAt+ROT_RESCUE_WINDOW;
 }
 
 export function deathDeadline(p) {
   const soil=soilDeadline(p);
-  return soil===null || p.fungusAt==null ? soil : Math.min(soil,p.fungusAt+FUNGUS_WINDOW);
+  if(p.deadAt!==null || p.fungusAt==null)return soil;
+  const fungus=p.fungusAt+FUNGUS_WINDOW;
+  return soil===null ? fungus : Math.min(soil,fungus);
 }
 
 // A delayed transaction or a changed device clock must not rewrite recorded history.
@@ -141,12 +151,12 @@ export function growthHolds(p, now) {
   if (p.fungusAt!=null) holds.push('First Aid');
   if (p.rotAt !== null) holds.push('Drain');
   else if (now >= p.lastDrink + CRITICAL_WATER_AGE) holds.push('Water');
-  if (now >= p.fedAt + FOOD_INTERVAL) holds.push('Food');
-  if (now >= p.litAt + LIGHT_INTERVAL) holds.push('Light');
+  if (now >= p.fedAt + FOOD_INTERVAL + CARE_GRACE) holds.push('Food');
+  if (now >= p.litAt + LIGHT_INTERVAL + CARE_GRACE) holds.push('Light');
   return holds;
 }
 function eligibleUntil(p) {
-  return Math.min(p.lastDrink + CRITICAL_WATER_AGE, p.fedAt + FOOD_INTERVAL, p.litAt + LIGHT_INTERVAL);
+  return Math.min(p.lastDrink + CRITICAL_WATER_AGE, p.fedAt + FOOD_INTERVAL + CARE_GRACE, p.litAt + LIGHT_INTERVAL + CARE_GRACE);
 }
 export function earnedAt(p, now) {
   if (p.seedOffers) return 0;
@@ -162,6 +172,11 @@ export function milestoneDue(p) {
   const due = p.anchor + Math.max(0, next.age - p.earned);
   return p.fungusAt==null && p.rotAt === null && due <= eligibleUntil(p) ? due : null;
 }
+export function giftFirstSprout(p,now) {
+  if(!p.tutorial?.quickStart || p.stage!=='seed' || p.wateredAt===null || now<latestCareAt(p))return p;
+  return finishSprouting(sprout({...p,firstLeafPending:true},now),now);
+}
+
 function sprout(p, now) {
   return milestone({...p, stage:'sprout', growthFlares:['sprout'], outbreakDue:nextOutbreak(now), fungusAt:null, earned:HOUR, anchor:now, lastDrink:now, fedAt:now, litAt:now,
     companyAt:now, accompanied:false, given:[], message:p.species==='monkey-tail-cactus'?'Ohayō! See my little spines?':'Ohayō! Look who finally leafed out.'},'sprout',p.name+' sprouted.',now);
@@ -228,9 +243,13 @@ export function canHomePlant(p,id){
 export function wake(p, now = Date.now(), visible = true) {
   if (p.deadAt !== null || now < latestCareAt(p)) return p;
   if (p.stage === 'seed') return visible && !p.tutorial && p.wateredAt !== null && earnedAt(p,now)>=HOUR ? sprout(p,now) : p;
-  const deadline = deathDeadline(p);
+  const deadline = deathDeadline(p) ?? Infinity;
   const observedAt = Math.min(now,deadline);
   const elapsed = earnedAt(p,observedAt);
+  if(p.firstLeafPending && elapsed>=DAY){
+    const {firstLeafPending,...plant}=p;
+    p=milestone({...plant,firstLeaf:true,message:'My first new leaf opened!'},'first-leaf',p.name+' unfurled a new leaf.',observedAt);
+  }
   const target = elapsed >= WEEK ? 'grown' : elapsed >= 5*DAY ? 'split' : elapsed >= 3*DAY ? 'young' : 'sprout';
   if (STAGES.indexOf(target) > STAGES.indexOf(p.stage)) {
     const threshold = target==='grown' ? milestones.grown.age : target==='split' ? milestones.finalCare.age : milestones.young.age;
@@ -260,8 +279,8 @@ const validLeaf = leaf => leaf && validId(leaf.id) && validToySpecies(leaf.speci
 function validGarden(p) {
   if (!validId(p.id) || !generation(p.generation) || !validToySpecies(p.species) || ![p.lastDrink,p.extraPour,p.rotAt,p.deadAt].every(optionalStamp)) return false;
   if ((p.stage === 'seed') !== (p.lastDrink === null)) return false;
-  if (p.extraPour !== null && (p.lastDrink === null || p.extraPour < p.lastDrink || p.extraPour >= p.lastDrink + WATER_INTERVAL)) return false;
-  if (p.rotAt !== null && (p.extraPour === null || p.rotAt < p.extraPour + HOUR || p.rotAt >= p.lastDrink + WATER_INTERVAL)) return false;
+  if (p.extraPour !== null && (p.lastDrink === null || p.extraPour < p.lastDrink || p.extraPour >= p.lastDrink + WET_POUR_WINDOW)) return false;
+  if (p.rotAt !== null && (p.extraPour === null || p.rotAt < p.extraPour + HOUR || p.rotAt >= p.lastDrink + WET_POUR_WINDOW)) return false;
   if (p.jar !== null && !(p.jar && validToySpecies(p.jar.species) && stamp(p.jar.cutAt) && generation(p.jar.generation) && ['left','right'].includes(p.jar.stem))) return false;
   if (!Array.isArray(p.book) || !p.book.every(validLeaf) || new Set(p.book.map(leaf => leaf.id)).size !== p.book.length) return false;
   const keepsake = p.book.find(leaf => leaf.id === p.id);
@@ -326,6 +345,7 @@ export function readPlant(text, now = Date.now(), visible = true) {
         placed.add(g.id);return true;
       }))return null;
     }
+    if([p.firstLeaf,p.firstLeafPending].some(value=>value!==undefined && typeof value!=='boolean'))return null;
     if(p.growthFlares!==undefined && (!Array.isArray(p.growthFlares) || !p.growthFlares.every((stage,i,all)=>
       STAGES.indexOf(stage)>0 && STAGES.indexOf(stage)<=STAGES.indexOf(p.stage) &&
       (!i || STAGES.indexOf(all[i-1])<STAGES.indexOf(stage)))))return null;
@@ -368,6 +388,7 @@ export function replant(saved, source, now = Date.now()) {
   if (cutting && (!p.jar || now < p.jar.cutAt + ROOT_TIME)) return p;
   const fresh = { ...p, ...newPlant(now,undefined,cutting?p.jar.species:p.species),version:p.version, ...audioLevels(p), sound: p.sound, book: p.book, jar: p.jar, dewCleared: p.dewCleared };
   fresh.graduates=p.graduates; fresh.generation=p.generation+1;
+  delete fresh.firstLeafPending;delete fresh.firstLeaf;
   return cutting ? { ...sprout(fresh,now), generation: p.jar.generation, wateredAt: now,
     jar: null, message: 'New roots. Family resemblance?' } : fresh;
 }
@@ -403,7 +424,7 @@ export function graduate(saved, id, slot, now = Date.now()) {
     const offers=seedOffers(collection.graduates,species);
     next={...p,...newPlant(now,undefined,offers[0]),version:4,seedOffers:offers,...audioLevels(p),...collection,generation:p.generation+1,sound:p.sound,jar:p.jar,book:p.book,dewCleared:p.dewCleared};
   }
-  if(active)delete next.seedNamePending;
+  if(active){delete next.seedNamePending;delete next.firstLeafPending;delete next.firstLeaf;}
   if(earned.source==='shop')return milestone(next,'prize-placed',resident.name+' came home from the daily spin.',now,id);
   return milestone(next,'graduated',resident.name+' graduated to the garden.',now,id);
 }
@@ -448,13 +469,15 @@ export function careStatus(p, action, now = Date.now()) {
   if (action === 'water') {
     if (soil === 'rootRot') return { hint: 'Drain first', locked: true };
     if (soil === 'dry') return { hint: 'Dry soil', due:true };
-    if (soil === 'critical') return { hint: 'Very thirsty', due:true };
+    if (soil === 'critical') return { hint: isDormant(p,now)?'Dormant · Water to wake':'Wilting · Water to recover', due:true };
     if (soil === 'healthy') {
       const opensAt = p.lastDrink + WATER_INTERVAL - WATER_TOP_UP_WINDOW;
       if (now >= opensAt) return {hint:'Safe to top up',topUp:true};
+      // Keep the accidental overwatering window close to the last drink.
+      if(now>=p.lastDrink+WET_POUR_WINDOW)return {hint:'Safe top-up in '+timeLeft(opensAt-now),locked:true,opensAt};
       return {hint:'Safe top-up in ' + timeLeft(opensAt - now), confirm:true};
     }
-    if (soil === 'soggy' && now < p.extraPour + HOUR) return { hint: 'Soil soaked', locked: true };
+    if (now < p.extraPour + HOUR || now >= p.lastDrink + WET_POUR_WINDOW) return { hint: 'Soil soaked · Drain pot', locked: true };
     return { hint:'Still wet', confirm:true };
   }
   if (action==='talk') return {hint:moodOf(p,now)==='happy'?'Happy · Say hello':'Say hello'};

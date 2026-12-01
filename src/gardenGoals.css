@@ -1,0 +1,25 @@
+.garden-goals {display:grid;gap:.8rem}
+.garden-goals h3 {margin:.25rem 0 0;font-size:1rem}
+.goals-rewards {width:100%;display:flex;align-items:center;gap:.65rem;padding:.75rem;border:0;border-radius:14px;background:#315943;color:#fffbee;text-align:left}
+.goals-rewards span {flex:1}
+.goals-rewards small,.goals-achievements small {display:block;margin-top:.15rem}
+.goals-list,.goals-achievements,.goal-wishes {padding:0;margin:0;list-style:none}
+.goals-list > li {display:flex;gap:.6rem;padding:.65rem .2rem;border-bottom:1px solid #39553d30}
+.goals-list svg {width:18px;height:18px;flex:none;margin-top:2px}
+.goals-list div {flex:1}
+.goals-list p,.goal-wishes li {margin:.2rem 0;font-size:.89rem}
+.goals-list button,.shop-wishlist {min-height:36px;padding:.25rem .6rem;margin-top:.28rem;border:1px solid #48655260;border-radius:10px;background:#f2f3df;color:#284c37;font-weight:600}
+.goals-achievements li {padding:.4rem .2rem}
+.camera-show-prompt {position:absolute;inset:98px 12px auto;z-index:1;padding:8px 12px;border-radius:12px;background:#193426ed;color:#fffbee;font-size:.83rem}
+.camera-show-prompt span {display:block;margin-top:.2em}
+.garden-camera .camera-show-prompt button {display:block;width:auto;height:auto;padding:5px 9px;margin-top:4px;border-radius:7px;border:0;color:#20392b;background:#f7f4db}
+.toy-reward-hint {position:absolute;right:max(16px,env(safe-area-inset-right));top:max(62px,calc(env(safe-area-inset-top) + 52px));z-index:2;display:flex;align-items:center;gap:6px;color:#fdfbed;background:#244238eb;padding:5px 9px;border:1px solid #e5efcf80;border-radius:12px;font:600 .82rem var(--display)}
+.toy-reward-hint img {width:25px;height:25px}
+.garden-dialog:has(.page-goals) .menu-card {
+  top:auto;left:auto;width:min(100%,440px);max-height:100%;display:flex;flex-direction:column;
+  padding:14px clamp(12px,4vw,22px);transform:none;animation:none;
+}
+.page-goals {overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:2px 4px 10px}
+.garden-dialog .page-goals .goals-rewards {background:#315943;color:#fffbee;border-radius:14px}
+.garden-dialog .page-goals .goals-rewards:not(:disabled):is(:hover,:focus-visible) {background:#234735;color:#fffbee}
+.garden-dialog .page-goals .goals-list button {border:1px solid #48655260;border-radius:10px;background:#f4f5e9}

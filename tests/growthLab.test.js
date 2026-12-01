@@ -15,7 +15,7 @@ test('lab advances at 180×, clamps to care and stays paused until resumed',()=>
   lab.tick(1000000);assert.equal(lab.clock(),start+HOUR);
   assert.equal(lab.snapshot().plant.stage,'sprout');assert.equal(lab.snapshot().running,false);
   lab.run();lab.pause();lab.tick(20000);assert.equal(lab.clock(),start+HOUR);
-  lab.jump();assert.equal(lab.stop().kind,'water');lab.jump();assert.equal(lab.clock(),start+5*HOUR);
+  lab.jump();assert.equal(lab.stop().kind,'water');lab.jump();assert.equal(lab.clock(),start+25*HOUR);
   lab.run();assert.equal(lab.snapshot().running,false);
 });
 
@@ -40,8 +40,9 @@ test('a copied seed grows through seven days of care and graduates without chang
   assert.equal(lab.snapshot().plant.graduates[0].id,old.id);assert.deepEqual(old,before);
 });
 
-test('neglect requires skipping warnings and the final rescue stop before death',()=>{
+test('an untreated fungus outbreak still reaches a final rescue stop',()=>{
   const lab=newLab();tend(lab,'water');lab.jump();
+  lab.change(p=>({...p,fungusAt:lab.clock(),outbreakDue:null}));
   const deadline=deathDeadline(lab.snapshot().plant);
   for(let i=0;i<10 && lab.clock()<deadline-1;i++){
     lab.jump();

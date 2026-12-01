@@ -26,13 +26,13 @@ function watermarkPhoto(image,icon){
   ctx.restore();
 }
 
-export default function GardenCamera({roomRef,views,raised}){
+export default function GardenCamera({roomRef,views,raised,showEntry,enterShow}){
   const [index,setIndex]=useState(()=>Math.max(0,views.indexOf(roomRef.current?.cameraRoom)));
   const position=Math.min(index,views.length-1),room=views[position];
   const [frame,setFrame]=useState(wholeRoom),[scene,setScene]=useState(null);
   const roll=useCameraRoll(),review=roll.selected!==null;
   const [error,setError]=useState(''),[attempt,retry]=useState(0);
-  const [saving,setSaving]=useState(false);
+  const [saving,setSaving]=useState(false),[entryPhoto,setEntryPhoto]=useState(null),[showStatus,setShowStatus]=useState("");
   const canvas=useRef(null),drag=useRef(null),capture=useRef(0);
   const finder=useRef(null),[measuredAspect,setAspect]=useState(null);
   const aspect=measuredAspect ?? roomAspect, measured=measuredAspect!==null;
@@ -153,8 +153,11 @@ export default function GardenCamera({roomRef,views,raised}){
       if(!blob)throw Error();
       if(id!==capture.current)return;
       const file=new File([blob],'plantigochi-'+viewName(room).toLowerCase().replaceAll(' ','-')+'.png',{type:'image/png'});
-      await roll.add(file);
-      if(id===capture.current)setShot(n=>n+1);
+      const photoKey=await roll.add(file);
+      if(id===capture.current){
+        setShot(n=>n+1);
+        if(showEntry){setEntryPhoto({week:showEntry.week,key:photoKey});roll.select(photoKey);}
+      }
     }catch{if(id===capture.current)setError('Couldn’t take this photo. Try again.');}
     finally{if(id===capture.current)setSaving(false);}
   }
@@ -182,6 +185,17 @@ export default function GardenCamera({roomRef,views,raised}){
       <button aria-label={review?'Next photo':'Next camera room'} disabled={saving || (review?indexInRoll<=0:position>=views.length-1)}
         onClick={()=>review?roll.select(roll.keys[indexInRoll-1]):changeRoom(position+1)}><ChevronRight/></button>
     </div>
+    {showEntry && <div className="camera-show-prompt">
+      <strong>{showEntry.title}</strong>
+      {entryPhoto?.week===showEntry.week && entryPhoto.key===roll.selected?<button disabled={saving} onClick={async()=>{
+        setSaving(true);setShowStatus('');
+        try{
+          if(await enterShow()){setEntryPhoto(null);setShowStatus('Ribbon saved in your Journal.');}
+          else setShowStatus('Couldn’t enter this photo. Try again or check this week’s theme.');
+        }finally{setSaving(false);}
+      }}>Enter this photo</button>:<span>{showEntry.hint} Take a photo to enter.</span>}
+    </div>}
+    {showStatus && <p className="camera-status" role="status">{showStatus}</p>}
     {!ready && !review && !error && <p className="camera-status" role="status">Opening camera…</p>}
     {(error || roll.warning) && <p className="camera-status" role="status">{error || roll.warning}
       {error && !scene && <button onClick={()=>retry(n=>n+1)}>Retry</button>}</p>}

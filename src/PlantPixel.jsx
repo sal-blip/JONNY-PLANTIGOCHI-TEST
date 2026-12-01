@@ -667,7 +667,7 @@ function PlantBody({stage, condition, lowLight, severity, species}) {
     : <Stem stage={stage} condition={condition} lowLight={lowLight} severity={severity} pothos={pothos}/>;
 }
 
-export default function PlantPixel({ careCues, reactionId, species, seedSteps=0, stage = "seed", reaction = null, condition = "healthy", mood = "content", hungry = false, lowLight = false, outbreak = 0, showBottle = false, waterFrom = "dry" }) {
+export default function PlantPixel({ careCues, reactionId, species, firstLeaf=false, seedSteps=0, stage = "seed", reaction = null, condition = "healthy", mood = "content", hungry = false, lowLight = false, outbreak = 0, showBottle = false, waterFrom = "dry" }) {
   const growth = Object.hasOwn(stageName, stage) ? stage : "seed";
   const stageNames = (Object.hasOwn(collectorSeeds,species) || Object.hasOwn(carnivoreFrames,species)) ? { [growth]:toyVarietyName(species)+" · "+stageName[growth] } : Object.hasOwn(speciesStageNames, species) ? speciesStageNames[species] : stageName;
   const soil = Object.hasOwn(healthName, condition) ? condition : "healthy";
@@ -683,7 +683,7 @@ export default function PlantPixel({ careCues, reactionId, species, seedSteps=0,
   const recoverFrom = effect === "water" && soil === "healthy" && growth !== "seed" && thirsty(waterFrom) ? waterFrom : null;
   const expression = soil !== "healthy" ? soil : active >= 2 ? "bothered" : growth === "seed" ? "asleep" : recoverFrom ? "happy" : hungry ? "hungry" : lowLight ? "lowLight" : feeling;
   const subject = growth === "seed" && soil !== "healthy" ? stageNames.seed.replace("Sleeping ", "") : stageNames[growth];
-  const label = [careCues?.light==="ready" && "ready for sunlight",subject, healthName[soil], outbreakLabels[active], showBottle && soil !== "dead" && !curing && "G-NAT ASSASSIN treatment bottle", soil !== "dead" && feeling, soil !== "dead" && hungry && "needs food", soil !== "dead" && lowLight && "needs light", effectName[effect], recoverFrom && (species === "monkey-tail-cactus" ? "stems plumping after a drink" : "leaves lifting after a drink")].filter(Boolean).join(", ");
+  const label = [firstLeaf && growth==="sprout" && "new leaf",careCues?.light==="ready" && "ready for sunlight",subject, healthName[soil], outbreakLabels[active], showBottle && soil !== "dead" && !curing && "G-NAT ASSASSIN treatment bottle", soil !== "dead" && feeling, soil !== "dead" && hungry && "needs food", soil !== "dead" && lowLight && "needs light", effectName[effect], recoverFrom && (species === "monkey-tail-cactus" ? "stems plumping after a drink" : "leaves lifting after a drink")].filter(Boolean).join(", ");
   return <svg className="plant-pixel" viewBox="0 0 72 40" xmlns="http://www.w3.org/2000/svg"
     role="img" aria-label={label} shapeRendering="crispEdges" data-stage={growth} data-condition={soil} data-mood={feeling} data-outbreak={active || undefined} data-effect={effect ?? undefined} data-water-from={recoverFrom || undefined}>
     <g key={reactionId ?? "idle"} fill="currentColor">
@@ -691,7 +691,10 @@ export default function PlantPixel({ careCues, reactionId, species, seedSteps=0,
       <g className="plant-body"><g className="plant-outbreak-posture">
         {recoverFrom && <g className="plant-water-before"><PlantBody stage={growth} condition={recoverFrom} species={species}/></g>}
         {recoverFrom === "critical" && <g className="plant-water-opening"><PlantBody stage={growth} condition="dry" species={species}/></g>}
-        <g className={recoverFrom ? "plant-water-after" : undefined} transform={growth==="seed" && seedSteps===1?"rotate(-9 36 25)":growth==="seed" && seedSteps>=2?"translate(36 25) scale(1.15 1.12) translate(-36 -25)":undefined}><PlantBody stage={growth} condition={soil} lowLight={lowLight} severity={active} species={species}/></g>
+        <g className={recoverFrom ? "plant-water-after" : undefined} transform={growth==="seed" && seedSteps===1?"rotate(-9 36 25)":growth==="seed" && seedSteps>=2?"translate(36 25) scale(1.15 1.12) translate(-36 -25)":undefined}><PlantBody stage={growth} condition={soil} lowLight={lowLight} severity={active} species={species}/>
+          {firstLeaf && growth==='sprout' && !thirsty(soil) && soil!=='dead' &&
+            <path fill="#63854b" d="M35 21v-3h-2v-1h-2v-3h3v1h2v2h1v4z"/>}
+        </g>
         {growth==='seed' && seedSteps===3 && (species === 'monkey-tail-cactus' ? <g aria-hidden="true">
           <path fill={ink.monkeyTail["#"]} d="M34 21v-5h1v-2h3v2h1v5z"/><path fill={ink.monkeyTail[":"]} d="M35 18v-3h1v3z M37 19v-3h1v3z"/>
         </g> : <g aria-hidden="true">

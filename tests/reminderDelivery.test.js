@@ -169,7 +169,7 @@ test('sync after reopening retains an overdue unresolved reminder until dispatch
 
 test('client projection retains overdue care and fungus times, with stable event identities', async () => {
   const now = Date.now();
-  const lastDrink = now - 13 * hour;
+  const lastDrink = now - 27 * hour;
   const plant = {
     ...newPlant(lastDrink), stage:'sprout', lastDrink, wateredAt:lastDrink, fungusAt:now - 7 * hour,
     fedAt:now, litAt:now, companyAt:now,
@@ -182,7 +182,7 @@ test('client projection retains overdue care and fungus times, with stable event
   assert.deepEqual(body.keys, keys);
   assert.ok(schedule.criticalDue < now && schedule.criticalDue > 0);
   assert.equal(body.criticalDue, schedule.criticalDue);
-  assert.equal(body.dryDue,lastDrink+4*hour);
+  assert.equal(body.dryDue,lastDrink+24*hour);
   assert.ok(schedule.fungusDue <= now && schedule.fungusDue > 0);
   assert.equal(body.fungusDue, schedule.fungusDue);
   assert.ok(body.expires > now);
@@ -446,17 +446,17 @@ test('fungus notifies once at six hours, opens First Aid, and ignores stale sche
   await sw.cache.put('/notice-schedule', Response.json(schedule));
   clock = schedule.fungusDue - 1;
   await sw.push();
-  assert.deepEqual(sw.displayed.map(n=>n.options.data.action),['water']);
+  assert.deepEqual(sw.displayed,[]);
   clock++;
   sw.setPlant({...plant, fungusAt:null});
   await sw.push();
-  assert.equal(sw.displayed.length,1);
+  assert.equal(sw.displayed.length,0);
   sw.setPlant(plant);
   await sw.push();
   await sw.push();
-  assert.deepEqual(sw.displayed.map(n=>n.options.data.action),['water','fungus']);
+  assert.deepEqual(sw.displayed.map(n=>n.options.data.action),['fungus']);
   sw.setPlant({...plant, fungusAt:null});
-  await sw.click(sw.displayed[1]);
+  await sw.click(sw.displayed[0]);
   assert.equal(sw.navigations.length, 1);
   const target = new URL(sw.navigations[0], origin);
   assert.equal(target.searchParams.get('care'), 'fungus');
@@ -472,14 +472,14 @@ test('regular dry and rescue pushes are sent once per drink and expire at the ne
   t.mock.method(Date,'now',()=>clock);
   const plant=firstSprout(start);
   const sync=p=>app.put(reminderRequest(reminderSchedule(p,false),{endpoint}));
-  assert.equal((await (await sync(plant)).json()).nextDue,start+4*hour);
-  clock+=4*hour-1;
+  assert.equal((await (await sync(plant)).json()).nextDue,start+24*hour);
+  clock+=24*hour-1;
   assert.equal(await app.tick(),0);
   clock++;
   assert.equal(await app.tick(),1);
-  for(const time of [clock, start+12*hour-1]){
+  for(const time of [clock, start+26*hour-1]){
     clock=time;
-    assert.equal((await (await sync(plant)).json()).nextDue,start+12*hour);
+    assert.equal((await (await sync(plant)).json()).nextDue,start+26*hour);
     assert.equal(await app.tick(),0);
   }
   clock++;
@@ -489,7 +489,7 @@ test('regular dry and rescue pushes are sent once per drink and expire at the ne
   assert.deepEqual(app.sends.map(({init})=>init.headers.Topic),['plantigochi-care','plantigochi-care']);
 
   // A scheduler recovering later should deliver only the current level of thirst.
-  for(const [delay,count] of [[12*hour,1],[24*hour,0]]){
+  for(const [delay,count] of [[26*hour,1],[50*hour,0]]){
     const current=firstSprout(clock);
     assert.equal((await sync(current)).status,200);
     clock+=delay;
@@ -505,20 +505,20 @@ test('a safe top-up replaces both outstanding timers and cancellation clears the
   const p=firstSprout(start);
   const sync=async plant=>(await app.put(reminderRequest(reminderSchedule(plant,false),{endpoint}))).json();
   await sync(p);
-  clock+=3.5*hour;
+  clock+=22*hour;
   const watered=care(p,'water',clock);
-  assert.equal((await sync(watered)).nextDue,clock+4*hour);
-  clock=start+4*hour;
+  assert.equal((await sync(watered)).nextDue,clock+24*hour);
+  clock=start+24*hour;
   assert.equal(await app.tick(),0);
-  clock=watered.lastDrink+4*hour;
+  clock=watered.lastDrink+24*hour;
   assert.equal(await app.tick(),1);
-  clock=start+12*hour;
+  clock=start+26*hour;
   assert.equal(await app.tick(),0);
-  assert.equal((await sync(watered)).nextDue,watered.lastDrink+12*hour);
+  assert.equal((await sync(watered)).nextDue,watered.lastDrink+26*hour);
   await app.cancel(owner);
-  clock=watered.lastDrink+12*hour;
+  clock=watered.lastDrink+26*hour;
   assert.equal(await app.tick(),0);
-  for(const other of [newPlant(start),{...p,rotAt:start},wake(p,start+24*hour)]){
+  for(const other of [newPlant(start),{...p,rotAt:start},wake({...p,fungusAt:start,outbreakDue:null},start+50*hour)]){
     assert.equal(reminderSchedule(other,false).dryDue,null);
   }
 });

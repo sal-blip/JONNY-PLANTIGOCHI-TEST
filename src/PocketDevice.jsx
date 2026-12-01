@@ -105,11 +105,11 @@ export default function PocketDevice({plant,now,plantClock=Date.now,resting,comm
     previous.current={id:plant.id,stage:plant.stage,dead:plant.deadAt};
   },[plant.id,plant.stage,plant.deadAt,plant.sproutDebut,react]);
   const [failedRound,setFailedRound]=useState(null);
-  const recordRound=useCallback((name,phase,level,receipt,startedAt,time,practiceRound=false)=>{
+  const recordRound=useCallback((name,phase,level,receipt,startedAt,time,practiceRound=false,score=0)=>{
     const id=plant.id;
     setFailedRound(null);
-    void commit(p=>p.id===id?savePlayedRound(p,name,phase,level,receipt,startedAt,time,practiceRound,plantClock===Date.now?time:plantClock()):p).then(saved=>{
-      if(!saved && practiceRound)setFailedRound([name,phase,level,receipt,startedAt,time,true]);
+    void commit(p=>p.id===id?savePlayedRound(p,name,phase,level,receipt,startedAt,time,practiceRound,plantClock===Date.now?time:plantClock(),score):p).then(saved=>{
+      if(!saved && practiceRound)setFailedRound([name,phase,level,receipt,startedAt,time,true,score]);
     });
     react(phase==='lost'?'gameLoss':'gameWin');
   },[commit,plant.id,react,plantClock]);
@@ -119,6 +119,11 @@ export default function PocketDevice({plant,now,plantClock=Date.now,resting,comm
     activity.exit();
     setFeedback(null);
     if(careTarget.action==='home'){setPath([]);return;}
+    if(careTarget.action==='vine'){
+      setPath([frame('home',1),frame('play')]);
+      if(plant.deadAt===null)activity.enter('vine');
+      return;
+    }
     setPath([frame('home'),frame(careTarget.action==='fungus'?(careTarget.stale?'pastAid':'aid'):'care',careTarget.action==='drain'?4:0)]);
   },[careTarget,activity.exit]);
   const gameOwner=useRef(plant.id);
@@ -232,7 +237,11 @@ export default function PocketDevice({plant,now,plantClock=Date.now,resting,comm
   const food=showMeters ? foodReadout(plant,now) : null;
   const growth=showMeters ? growthReadout(plant,now) : null;
   const water=showMeters ? waterReadout(plant,now) : null;
-  const status=game?playText(game):plant.deadAt!==null?'♥ Start again':mood+' · ♥ Menu';
+  const bestVineRun=lifeOf(plant).vineBest ?? 0;
+  const vineResult=game?.name==='vine' && (lost || game.phase==='won');
+  const status=game
+    ? vineResult?game.count+' suns · Best '+Math.max(game.count,bestVineRun)+' · ♥ Retry':playText(game)
+    : plant.deadAt!==null?'♥ Start again':mood+' · ♥ Menu';
   const description=!browsing && sick?'Fungus · '+minutesLabel+' left. Heart opens First Aid.':browsing?title+' · '+choice.label+' · '+choice.hint:game?title+' · '+status+' '+(game.name==='dew'?game.chances+' chances':''):title+' · '+mood;
   useEffect(()=>{ if(game?.name) heart.current?.focus({preventScroll:true}); },[game?.name]);
 
@@ -334,7 +343,7 @@ export default function PocketDevice({plant,now,plantClock=Date.now,resting,comm
   const tourComplete=section==='home' && !nextTourCard;
   const openingPlay=lesson==='water' && (section==='play' || Boolean(game));
   const waterGuide=lesson==='water' && !openingPlay;
-  const controlsLearned=tutorial?.controlsLearned || finishedTour;
+  const controlsLearned=tutorial?.quickStart || tutorial?.controlsLearned || finishedTour;
   const training=waterGuide && tutorial && !controlsLearned;
   const boosting=tutorial?.step==='boost';
   const purchasePending=useRef(false);
@@ -567,9 +576,9 @@ export default function PocketDevice({plant,now,plantClock=Date.now,resting,comm
     {resting && sick && !dewLesson && !game && (!section || section==='aid') && <FirstHint id="aid" plant={plant} commit={commit} className="toy-guide">Those little gnats mean I need help. Open First Aid and choose G-NAT ASSASSIN to give me one drop.</FirstHint>}
     {lesson && !openingPlay && !revealing && <GuideChat className="toy-guide" cue={resting?(lesson==='water'?firstDrinkHint:lesson):null} focusRef={lesson==='watered'?lessonDone:null}>
       {lesson==='watered'?<>
-        <p>{routeError || (tutorial?'That was a lovely first drink!':plant.stage==='seed'?'Ahh, thank you! Look for my first sprout '+sproutHint+'.':'Look, '+plant.name+' has sprouted!')}</p>
-        <p>{firstDay?.drinkCoins!=null?'You earned '+firstDay.visitCoins+' coins for visiting and '+firstDay.drinkCoins+' for watering.':'You have '+lifeOf(plant).balance+' coins.'} {tutorial?'See your purse at the bottom left? Let’s use those coins for my first pot.':'Swipe up to visit our garden.'}</p>
-        <div className="chat-actions"><button ref={lessonDone} onClick={finishLesson} disabled={routePending}>{routePending?'Opening garden…':'Visit my garden'}</button>
+        <p>{routeError || (tutorial?.quickStart?'My first drink! I have a Growth Spurt for us. Want to see me sprout?':tutorial?'That was a lovely first drink!':plant.stage==='seed'?'Ahh, thank you! Look for my first sprout '+sproutHint+'.':'Look, '+plant.name+' has sprouted!')}</p>
+        {!tutorial?.quickStart && <p>{firstDay?.drinkCoins!=null?'You earned '+firstDay.visitCoins+' coins for visiting and '+firstDay.drinkCoins+' for watering.':'You have '+lifeOf(plant).balance+' coins.'} {tutorial?'See your purse at the bottom left? Let’s use those coins for my first pot.':'Swipe up to visit our garden.'}</p>}
+        <div className="chat-actions"><button ref={lessonDone} onClick={finishLesson} disabled={routePending}>{tutorial?.quickStart?(routePending?'Growing…':'Use gifted Growth Spurt'):(routePending?'Opening garden…':'Visit my garden')}</button>
         {reminder && plant.stage==='seed' && <button disabled={reminder.busy || !reminder.canEnable}
           onClick={()=>reminder.enable()}>Turn on plant alerts</button>}</div>
         {reminder?.notice && <p role="status">{reminder.notice}</p>}
@@ -606,7 +615,7 @@ export default function PocketDevice({plant,now,plantClock=Date.now,resting,comm
         {showMeters && <span className="lcd-menu-key" aria-hidden="true">{summary?'♥ Finish':sick?'♥ First Aid':'♥ Menu'}</span>}
         {browsing && <BranchIcons active={branch}/>}
         <span className={game?'lcd-art':'lcd-art lcd-plant'}>
-          {game?<GameArt game={game}/>:<PlantPixel careCues={careCues} species={plant.species} seedSteps={boosting?tutorial.blocks:0} key={plant.id} reactionId={feedback?.id} stage={plant.stage} condition={soil} mood={displayMood} waterFrom={feedback?.waterFrom} hungry={plant.fedAt!==null && now>=plant.fedAt+FOOD_INTERVAL} lowLight={plant.litAt!==null && now>=plant.litAt+LIGHT_INTERVAL} outbreak={feedback?.outbreak ?? severity} showBottle={section==='aid' && sick} reaction={feedback?.effect}/>}
+          {game?<GameArt game={game}/>:<PlantPixel careCues={careCues} species={plant.species} firstLeaf={plant.firstLeaf} seedSteps={boosting?tutorial.blocks:0} key={plant.id} reactionId={feedback?.id} stage={plant.stage} condition={soil} mood={displayMood} waterFrom={feedback?.waterFrom} hungry={plant.fedAt!==null && now>=plant.fedAt+FOOD_INTERVAL} lowLight={plant.litAt!==null && now>=plant.litAt+LIGHT_INTERVAL} outbreak={feedback?.outbreak ?? severity} showBottle={section==='aid' && sick} reaction={feedback?.effect}/>}
         </span>
         {!game && (browsing || showMeters) && feedback?.effect!=='gnatCure' && <CareIndicator icons={careCues.icons}/>}
         {browsing ? <MenuItem item={choice}/> : showMeters ? <div className="lcd-readout">

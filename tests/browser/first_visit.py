@@ -2,6 +2,7 @@
 import argparse
 
 from playwright.sync_api import sync_playwright
+from pot_purchase import resume_legacy_intro
 
 
 def play(browser, url):
@@ -94,6 +95,7 @@ def play(browser, url):
 
     tap("Name your seed")
     tap("Keep Monstera")
+    resume_legacy_intro(page)
     page.locator(".toy-guide").wait_for()
 
     def shots_for_press():
@@ -114,11 +116,11 @@ def play(browser, url):
         assert len(shots) == 1, (name, shots)
         expect_button(shots[0], name)
 
-    def expect_chime_timing(shot, name):
+    def expect_chime_timing(shot, name, min_activation=210):
         # The destination first reserves its layout, then reveals the text
         # together with the bell. Its activation can follow a camera or a save.
         assert any(
-            210 <= guide["afterActivation"] <= 440 and
+            min_activation <= guide["afterActivation"] <= 440 and
             guide["afterReveal"] is not None and abs(guide["afterReveal"]) < 60
             for guide in shot["guides"]
         ), (name, shot)
@@ -129,7 +131,8 @@ def play(browser, url):
     assert len(greeting) == 1, ("First instruction", greeting)
     bell = greeting[0]["sound"]
     assert bell["rate"] == 24000 and bell["frames"] == 9120 and abs(bell["gain"] - .28) < .001, bell
-    expect_chime_timing(greeting[0], "First instruction")
+    # On a reload the guide effect may already be pending when the probe first observes its wrapper.
+    expect_chime_timing(greeting[0], "First instruction", min_activation=150)
 
     def expect_arrival_bell(name):
         page.wait_for_function(
@@ -323,6 +326,6 @@ if __name__ == "__main__":
     parser.add_argument("--chromium", help="Optional path to a Chromium executable")
     args = parser.parse_args()
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(executable_path=args.chromium)
+        browser = playwright.chromium.launch(executable_path=args.chromium, args=["--autoplay-policy=no-user-gesture-required"])
         play(browser, args.url)
         browser.close()
