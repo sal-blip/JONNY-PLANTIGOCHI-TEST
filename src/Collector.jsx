@@ -479,7 +479,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     setItemId(i.id);setNotice('');setPanel('item');
   }
   function toggleFrontDoor(){
-    if(!frontOpen)playSample('oak-door');
+    playSample(frontOpen?'oak-door-close':'oak-door');
     setFrontOpen(!frontOpen);
   }
   function visitMailbox(){

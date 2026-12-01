@@ -4,6 +4,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
+from sample_probe import SAMPLE_PROBE
 from dew_lesson import sprout_fixture
 from garden_tour import expect_room_centered, swipe
 from scene_music import SEED_SETUP, button, context_for, taps
@@ -15,6 +16,7 @@ args = parser.parse_args()
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path='/usr/bin/chromium')
     context, url, blank = context_for(browser, str(Path('dist').resolve()))
+    context.add_init_script(SAMPLE_PROBE)
     page = context.new_page()
     page.set_default_timeout(8000)
     errors = []
@@ -92,7 +94,13 @@ with sync_playwright() as pw:
     if args.screenshots:
         page.screenshot(path=args.screenshots / 'closed-night.png')
 
-    taps(page, 'Open iSEED', 'Shop', 'Terracotta pot · 10 coins', 'Buy')
+    page.wait_for_function('sampleStarts.length >= 4')
+    assert page.evaluate('sampleStarts') == [
+        {'name':name, 'loop':False} for name in ['oak-door.mp3','oak-door-close.mp3']*2
+    ]
+    taps(page, 'Open iSEED', 'Shop', 'Terracotta pot · 10 coins', 'Buy','Keep shopping','Put down iSEED')
+    page.clock.set_fixed_time('2026-12-01T21:00:06')
+    taps(page,'Package at the front door','Unwrap JonnyPonicsAir parcel','Tap to open','Place in garden')
     expect(door).to_have_count(0)
     expect(button(page, 'Previous placement room')).to_be_disabled()
     expect(page.locator('[data-destination]')).not_to_have_count(0)
