@@ -2,6 +2,10 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.80 · Inward-opening oak door
+
+The oak door swings into the vestibule and stops parallel to the screen. The open leaf can be tapped to close it. Game commit `5093146` shipped in Sites version 140 from `802863df883a74231f9b5c4a83203bcf9628479e` in deployment `appgdep_6b0f00785c7881919fd407f836519b9b`. Both builds matched and 211 unit tests passed. Mobile Chromium verified the swing, the interior position and level top rail, closing, reduced motion and the installed update from 0.1.79. The public release descriptor matched the build. [Door walkthrough](../../tests/browser/front_entry.py)
+
 ## Plantigochi 0.1.79 · Plant inspection and vestibule
 
 Tapping a plant near the edge of the living room now centers its soil anchor and closing the inspection returns to the same position. The vestibule door swings toward the porch and finishes parallel to the screen. The desk lamp lights the vestibule after dark. [Edge-placement regression](../../tests/browser/inspection_edges.py)
