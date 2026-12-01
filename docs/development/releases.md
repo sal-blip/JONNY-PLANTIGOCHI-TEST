@@ -2,6 +2,12 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.77 · Front entryway playtest
+
+Swipe right from the living room or tap the left chevrons to reveal the front entryway after the first garden tour. Tap the oak door to open and close it. It has leaf-shaped glass and a low brass mail slot. The corner has a wall table and warm ceiling pendant. [Entryway art](research/front-entryway/first-pass.png)
+
+Game commit `7f50e3c` shipped in Sites version 137 from `0d979e3d828d00dfaec1644542de39c1285f100c` in deployment `appgdep_6b0eeab30ff8819187f2962139ed147e`. All 211 unit tests and the production build passed. Mobile Chromium verified entryway gestures, opening and closing the door, reduced motion, lighting, returning to placement, and an installed update from 0.1.76 that kept the saved plant. The live release descriptor, loader, JavaScript, service worker and manifest matched the build. Physical phone playtesting is pending. [Entryway walkthrough](../../tests/browser/front_entry.py)
+
 ## Plantigochi 0.1.76 · Daily garden watering
 
 Placed plants dry out after 24 hours and show a floating blue drop. Inspect a plant or its pot to see the reservoir and refill it. Moisture follows the plant through moves and repots. Dry plants stay alive. The wilt poses are proposed for a separate art review. [Watering and artwork](interface-and-art.md#watering-placed-plants)
