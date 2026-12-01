@@ -2,6 +2,10 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.83 · Single-play slot sound
+
+Each animated spin starts the uploaded SLOTS EXTENDED MP3 once. Mobile Chromium checked decoded playback on a free and a token spin, the three prize cues and the installed update from 0.1.82. All 213 unit tests passed. Game commit `dc8ce61` shipped in Sites version 143 from `d47f5186766ed38b32ccf88e38f923764fdd3e8e` in deployment `appgdep_6b0f161348848191a80f4ddfaac71474`. The live MP3 matched the upload byte for byte. [Audio walkthrough](../../tests/browser/slot_sounds.py)
+
 ## Plantigochi 0.1.82 · Garden Shop deliveries and sound
 
 Every Garden Shop purchase arrives after five real seconds. A doorbell announces arrival and the garden shows a red marker. The oak door creaks as it opens. On unwrapping, staggered clouds reveal the item with a short bounce and musical cue. The slot reels count during a spin and coins, growth and collectible prizes have their own win sounds. [Shop walkthrough](../../tests/browser/plant_delivery.py) · [Reel audio walkthrough](../../tests/browser/slot_sounds.py)
