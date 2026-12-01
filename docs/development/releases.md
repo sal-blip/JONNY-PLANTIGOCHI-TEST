@@ -2,6 +2,12 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.87 · Door Shut 2 and room furnishings
+
+The oak door plays Door Shut 2 once when closed. The living room rug, coffee table and their placement spots moved ten pixels right. Nine SpriteCook props refresh the jar, clock, apron and shelves. [Room comparison](../art-review/room-props/review.webp)
+
+Game commit `6ebf1f9` shipped in Sites version 147 from `c420df9c4275d66231b306640de826adcd291422` in deployment `appgdep_6b0f1bee539c8191a8ecb44ca6a1c4cc`. All 213 unit tests passed. Mobile Chromium verified opening and closing twice, room placement and reload, and the installed update from 0.1.86. Both builds matched. Public release metadata, the entry bundle and the closing MP3 matched the build. Physical phone listening and art review are pending.
+
 ## Plantigochi 0.1.86 · Oak door close sound
 
 The front door plays a separate closing sound. Game commit `e20cb37` shipped in Sites version 146 from `8991998c7f845c2c0c25fb190f86ac5d329d0f39` in deployment `appgdep_6b0f1a62dedc8191835709e232d5854a`. All 213 unit tests passed. Mobile Chromium exercised repeated opening and closing and the installed update from 0.1.85. The live release descriptor and closing MP3 matched the build.
