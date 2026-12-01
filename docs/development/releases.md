@@ -2,6 +2,12 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.81 · JonnyPonicsAir plant deliveries
+
+Purchased plants arrive at the front door. Tap the stamped parcel to lift it over the growth rays, then unwrap it to reveal the plant and choose placement or inventory. Opening the parcel saves it to inventory before the cloud burst. [Phone screenshots](../art-review/plant-delivery/door-to-garden.webp) · [Delivery walkthrough](../../tests/browser/plant_delivery.py)
+
+Game commit `d965d05` shipped in Sites version 141 from `77053fe418eab8ed3685bb9b1861982d4db4ed97` in deployment `appgdep_6b0f05ce45208191a4e1b7a1b1cbedbc`. Both production builds matched and 212 unit tests passed. Mobile Chromium verified two orders, reload, leaving a parcel sealed, both reveal motion settings, placement, inventory, the door, pot purchase and an installed update from 0.1.80. The public release descriptor and parcel artwork matched the build. Physical phone playtesting is pending.
+
 ## Plantigochi 0.1.80 · Inward-opening oak door
 
 The oak door swings into the vestibule and stops parallel to the screen. The open leaf can be tapped to close it. Game commit `5093146` shipped in Sites version 140 from `802863df883a74231f9b5c4a83203bcf9628479e` in deployment `appgdep_6b0f00785c7881919fd407f836519b9b`. Both builds matched and 211 unit tests passed. Mobile Chromium verified the swing, the interior position and level top rail, closing, reduced motion and the installed update from 0.1.79. The public release descriptor matched the build. [Door walkthrough](../../tests/browser/front_entry.py)
