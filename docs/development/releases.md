@@ -2,6 +2,12 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.78 · Entryway art and room shadows
+
+The entryway uses a finer pixel grid for its oak door, writing desk, green glass desk lamp and framed landscape. Short contact shadows ground the furnishings across the apartment and greenhouse. [Daylight and night art review](research/front-entryway/desk-and-light.png)
+
+Game commit `c1c3078` shipped in Sites version 138 from `ab14071540a1ca614ab1b6a2791f61e6379e5fce` in deployment `appgdep_6b0eecf350908191868f5609a54cb143`. All 211 unit tests and both production builds passed. Mobile Chromium exercised door movement, day and night lighting, studio and greenhouse placement, and the installed upgrade from 0.1.77. The live release descriptor and JavaScript matched the build. Physical phone review is pending.
+
 ## Plantigochi 0.1.77 · Front entryway playtest
 
 Swipe right from the living room or tap the left chevrons to reveal the front entryway after the first garden tour. Tap the oak door to open and close it. It has leaf-shaped glass and a low brass mail slot. The corner has a wall table and warm ceiling pendant. [Entryway art](research/front-entryway/first-pass.png)
