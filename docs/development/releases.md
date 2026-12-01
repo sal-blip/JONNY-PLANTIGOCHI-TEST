@@ -2,6 +2,12 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.79 · Plant inspection and vestibule
+
+Tapping a plant near the edge of the living room now centers its soil anchor and closing the inspection returns to the same position. The vestibule door swings toward the porch and finishes parallel to the screen. The desk lamp lights the vestibule after dark. [Edge-placement regression](../../tests/browser/inspection_edges.py)
+
+Game commit `8e39cdb` shipped in Sites version 139 from `c2341539c8262ddf30c6754921c2788904eb2410` in deployment `appgdep_6b0ef4339c708191af58a0da7a4e4f24`. All 211 unit tests passed. The two production builds matched. Mobile Chromium checked edge framing, return position, repotting, door animation, day and night views, and the installed update from 0.1.78. The public release descriptor matched the build. Physical phone playtesting is pending.
+
 ## Plantigochi 0.1.78 · Entryway art and room shadows
 
 The entryway uses a finer pixel grid for its oak door, writing desk, green glass desk lamp and framed landscape. Short contact shadows ground the furnishings across the apartment and greenhouse. [Daylight and night art review](research/front-entryway/desk-and-light.png)
