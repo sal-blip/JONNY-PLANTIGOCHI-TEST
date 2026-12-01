@@ -2,6 +2,12 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.74 · Garden goals and portrait achievement cards
+
+Active goals have a subtle animated spectrum. Completed goals move to a checked list at the bottom. Vine Trail uses milestones at five, each multiple of ten through 150, and 157 for filling the board. Earned achievements show as gold cards with a star. Each can be shared with its own 1080 × 1920 image and a link back to the game. [Example share page](https://plantigochi-pocket-garden-mobile.salbasilone.chatgpt.site/achievements/vine-20)
+
+Game commit `1e05a24` shipped in Sites version 134 from `74a06aba2038e66e6f3896dd57079fdc9920d234` in deployment `appgdep_6b0edeb2dcd081918608cf85a0e95332`. All 209 unit tests passed. Mobile Chromium verified the hub, milestones, link sharing payload, copy fallback and update from 0.1.73. The live loader and service worker matched the build. All 21 public pages served their portrait PNG and Open Graph metadata to a crawler request. Social apps control link-preview crops. Native phone share-sheet testing is pending.
+
 ## Plantigochi 0.1.73 · Daily care, first sprout and garden goals
 
 New players see their Monstera sprout after its first drink and a gifted Growth Spurt. Once-a-day watering sustains growth. The plant wilts after 26 hours without water, goes dormant at 48 hours, and dies from thirst after five days. Goals & Achievements brings together the weekly photo show, wishlist, Vine Trail best, collection milestones and access to Daily Rewards. [Player guide](../../README.md)
