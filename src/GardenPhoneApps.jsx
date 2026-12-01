@@ -5,7 +5,7 @@ import GardenJournal from './GardenJournal.jsx';
 import {leaveEditor,newJournalSession} from './journalDrafts.js';
 import {RecordControls} from './GardenRecord.jsx';
 import GardenCamera from './GardenCamera.jsx';
-import {catalog,orderPlant,itemPrice,itemSlotsFor,canSetItem,fitsBackupChange,framePhoto,lifeOf,storeItem,setWishlistItem,enterWindowsillShow} from './gardenEconomy.js';
+import {catalog,orderShopItem,itemPrice,itemSlotsFor,canSetItem,fitsBackupChange,framePhoto,lifeOf,storeItem,setWishlistItem,enterWindowsillShow} from './gardenEconomy.js';
 import {allGardenViews,speciesName} from './gardenLayout.js';
 import './gardenMarket.css';
 
@@ -27,7 +27,7 @@ function phonePlacementError(plant,request){
 
 /** App owns the raised/lowered surface and current route. Keep its contents
  * mounted while lowered so journal forms, library articles and scrolling survive. */
-export function useGardenPhoneApps({page,open,plant,now,musicVolume,commit,beginPlacement,homePlant,visitDoor,roomRef,raised=true,playingRecordId,onSelectRecord,showEntry,onShowEntered}){
+export function useGardenPhoneApps({page,open,plant,now,musicVolume,commit,beginPlacement,homePlant,roomRef,raised=true,playingRecordId,onSelectRecord,showEntry,onShowEntered}){
   const [itemId,setItemId]=useState(null),[journal,setJournal]=useState(newJournalSession);
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState(null);
   const pending=useRef(false),alive=useRef(false),route=useRef(null),handedOff=useRef(false);
@@ -47,7 +47,7 @@ export function useGardenPhoneApps({page,open,plant,now,musicVolume,commit,begin
     if(page==='journal' && journal.editing){setJournal(leaveEditor);return;}
     navigate(page==='item'?'inventory':'phone');
   }
-  async function change(operation,report=true,frameOriginal){
+  async function change(operation,report=true,frameOriginal,purchaseReceipt){
     if(pending.current)return false;
     const origin=route.current,sourceId=plant.id;
     pending.current=true;setBusy(true);setNotice(null);
@@ -59,7 +59,7 @@ export function useGardenPhoneApps({page,open,plant,now,musicVolume,commit,begin
         if(next===current)return current;
         if(!fitsBackupChange(current,next)){tooBig=true;return current;}
         changed=true;return next;
-      },{frameOriginal});
+      },{frameOriginal,purchaseReceipt});
       if(saved && changed)return true;
       if(report)showError(tooBig?'Your garden is near its backup limit. Remove a frame photo and try again.':
         'Could not save this change. Check the entry or item and try again.',origin);
@@ -69,8 +69,8 @@ export function useGardenPhoneApps({page,open,plant,now,musicVolume,commit,begin
   }
   async function place(request){
     if(pending.current || handedOff.current)return;
-    if(request.buy && catalog[request.sku].kind==='plant'){
-      return change(p=>orderPlant(p,request.sku,request.id,now));
+    if(request.buy){
+      return change(p=>orderShopItem(p,request.sku,request.id,now),true,undefined,{order:true,id:request.id,sku:request.sku});
     }
     const error=phonePlacementError(plant,request);
     if(error){showError(error);return;}
@@ -101,7 +101,7 @@ export function useGardenPhoneApps({page,open,plant,now,musicVolume,commit,begin
   }
   let app=null;
   if(plant && (page==='shop' || page==='inventory' || page==='wishlist')){
-    app=<GardenShop busy={busy} raised={raised} notice={notice?.page===page?notice.text:null} clearNotice={()=>setNotice(null)} plant={plant} homePlant={homePlant} initialTab={page==='inventory'?'bag':page} onTabChange={tab=>navigate(tab==='bag'?'inventory':tab)} onPlace={place} visitDoor={visitDoor} inspect={inspect} onWishlist={(sku,saved)=>change(p=>setWishlistItem(p,sku,saved))}/>;
+    app=<GardenShop busy={busy} raised={raised} notice={notice?.page===page?notice.text:null} clearNotice={()=>setNotice(null)} plant={plant} homePlant={homePlant} initialTab={page==='inventory'?'bag':page} onTabChange={tab=>navigate(tab==='bag'?'inventory':tab)} onPlace={place} inspect={inspect} onWishlist={(sku,saved)=>change(p=>setWishlistItem(p,sku,saved))}/>;
   }else if(plant && page==='journal'){
     app=<GardenJournal plant={plant} tab={journal.tab} session={journal} setSession={setJournal} onTabChange={journalPage} change={operation=>change(operation,false)} busy={busy}/>;
   }else if(plant && page==='plantigotchi'){

@@ -233,7 +233,8 @@ export function validGardenLife(plant) {
   if(![g.items,g.events,g.plants,g.notes].every(list=>Array.isArray(list) && list.every(i=>i && validId(i.id)) && unique(list)))return false;
   if(g.deliveries!==undefined && (!Array.isArray(g.deliveries) ||
     !g.deliveries.every(parcel=>parcel && validId(parcel.id) && parcel.id.length<=100 &&
-      catalog[parcel.sku]?.kind==='plant' && integer(parcel.orderedAt) && !hasPlantId(plant,parcel.id)) ||
+      Object.hasOwn(catalog,parcel.sku) && integer(parcel.orderedAt) &&
+      (parcel.arrivesAt===undefined || integer(parcel.arrivesAt)) && !hasPlantId(plant,parcel.id) && !g.items.some(i=>i.id===parcel.id)) ||
     !unique(g.deliveries)))return false;
   const placed=new Set();
   for(const item of g.items){
@@ -286,16 +287,24 @@ export function destinationKey(plant,slot) {
 function hasPlantId(plant,id){
   return id===plant.id || plant.graduates.some(p=>p.id===id) || plant.waitingPlants?.some(p=>p.id===id);
 }
-export function orderPlant(plant,sku,id,time){
+export const deliveryDelay=5000;
+export function orderShopItem(plant,sku,id,time,wallTime=Date.now()){
   const g=lifeOf(plant),parcels=g.deliveries ?? [];
-  if(plant.tutorial || !activeShopSku(sku) || catalog[sku].kind!=='plant' ||
+  const starter=plant.tutorial?.step==='pot' && !plant.tutorial.quickStart && sku==='terra' && !parcels.length;
+  if((plant.tutorial && !starter) || !activeShopSku(sku) || !integer(wallTime+deliveryDelay) || g.items.some(i=>i.id===id) ||
     !validId(id) || id.length>100 || !integer(time) || g.balance<itemPrice(plant,sku) ||
     hasPlantId(plant,id) || parcels.some(parcel=>parcel.id===id))return plant;
-  return update({...plant,version:4},{balance:g.balance-itemPrice(plant,sku),deliveries:[...parcels,{id,sku,orderedAt:time}]});
+  return update({...plant,version:4},{balance:g.balance-itemPrice(plant,sku),deliveries:[...parcels,{id,sku,orderedAt:time,arrivesAt:wallTime+deliveryDelay}]});
 }
-export function collectPlantDelivery(plant,id){
+export function collectDelivery(plant,id,wallTime=Date.now()){
   const g=lifeOf(plant),parcel=g.deliveries?.[0];
-  if(!parcel || parcel.id!==id || hasPlantId(plant,id))return plant;
+  if(!parcel || parcel.id!==id || wallTime<(parcel.arrivesAt ?? 0) || hasPlantId(plant,id) || g.items.some(i=>i.id===id))return plant;
+  if(catalog[parcel.sku].kind!=='plant'){
+    const item={id,sku:parcel.sku,slot:null};
+    const next=plant.tutorial?.step==='pot' && parcel.sku==='terra'
+      ? {...plant,tutorial:{...plant.tutorial,step:'return'}} : plant;
+    return update(next,{deliveries:g.deliveries.slice(1),items:[...g.items,item]});
+  }
   const resident={id,source:'shop',delivered:true,species:parcel.sku,name:catalog[parcel.sku].name,
     generation:1,plantedAt:parcel.orderedAt};
   return update({...plant,waitingPlants:[...(plant.waitingPlants ?? []),resident]},

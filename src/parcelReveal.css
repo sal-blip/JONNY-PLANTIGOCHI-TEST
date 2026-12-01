@@ -16,12 +16,12 @@
 .parcel-actions .parcel-secondary{background:transparent;color:#fff7dc;border-color:transparent;text-decoration:underline;text-underline-offset:3px}
 .parcel-actions p{margin:.2rem}
 .parcel-clouds{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
-.parcel-clouds i{grid-area:1/1;width:36%;aspect-ratio:1.3;border-radius:49%;background:#fff5db;
+.parcel-clouds i{grid-area:1/1;width:var(--size);aspect-ratio:1.3;border-radius:49%;background:#fff5db;
   box-shadow:-.8em .3em #e6dec6,.8em .4em #f6ecd6,0 -.65em #fff7e6;
-  animation:parcel-puff var(--puff-time) both}
-@keyframes parcel-puff{0%{opacity:0;transform:scale(.18)}26%,37%{opacity:1;transform:translate(calc(var(--x)*42%),calc(var(--y)*33%)) scale(1.25)}100%{opacity:0;transform:translate(calc(var(--x)*132%),calc(var(--y)*118%)) scale(.74)}}
+  animation:parcel-puff var(--life) var(--delay) both}
+@keyframes parcel-puff{0%{opacity:0;transform:scale(.18)}34%,57%{opacity:1;transform:translate(calc(var(--x)*42%),calc(var(--y)*33%)) scale(1.25)}100%{opacity:0;transform:translate(calc(var(--x)*132%),calc(var(--y)*118%)) scale(.74)}}
 .parcel-reveal[data-phase=burst] .parcel-box{animation:hide-parcel var(--puff-time) step-end both}
-.parcel-reveal[data-phase=burst] .parcel-plant{animation:show-delivery var(--puff-time) step-end both}
-@keyframes hide-parcel{0%{opacity:1}33%,100%{opacity:0}}
-@keyframes show-delivery{0%{opacity:0}33%,100%{opacity:1}}
+.parcel-reveal[data-phase=burst] .parcel-plant{animation:show-delivery var(--puff-time) ease-out both}
+@keyframes hide-parcel{0%{opacity:1}43%,100%{opacity:0}}
+@keyframes show-delivery{0%,42%{opacity:0;transform:translateY(10px) scale(.86)}43%,49%{opacity:1;transform:translateY(10px) scale(.86)}72%{opacity:1;transform:translateY(-7px) scale(1.06)}88%{transform:translateY(2px) scale(.99)}100%{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.parcel-reveal *{animation:none!important}.parcel-clouds{display:none}}

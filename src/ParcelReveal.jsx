@@ -3,9 +3,15 @@ import {catalog} from './gardenEconomy.js';
 import SpecimenPortrait from './SpecimenPortrait.jsx';
 import './parcelReveal.css';
 
-const puffTime=1250;
-const puffs=[[-1,-.55],[0,-1],[1,-.55],[-1,.6],[0,.85],[1,.6]];
-export default function ParcelReveal({parcel,origin,collect,waiting,canPlace,place,close}){
+const puffTime=1950;
+// Direction, width (% of stage), start and lifetime (ms). Smaller wisps escape last.
+const puffs=[
+  [-.9,-.55,37,20,1490],[.85,.5,39,0,1580],[0,-.85,35,80,1550],
+  [-.95,.55,34,130,1490],[1,-.6,33,90,1620],[0,.78,34,165,1560],
+  [-1.7,-.3,15,280,980],[1.5,-1,17,330,1180],[-1.4,1.3,13,390,1050],
+  [.7,-1.8,12,450,1000],[1.75,.8,11,505,1150],[-.4,1.6,17,310,1170],
+];
+export default function ParcelReveal({parcel,origin,playSample,collect,waiting,canPlace,place,close}){
   const dialog=useRef(null),box=useRef(null),busy=useRef(false),title=useRef(null);
   const [phase,setPhase]=useState('sealed'),[error,setError]=useState('');
   const sealed=phase==='sealed',revealed=phase==='revealed';
@@ -32,6 +38,13 @@ export default function ParcelReveal({parcel,origin,collect,waiting,canPlace,pla
     motion.addEventListener('change',reduce);
     return ()=>{clearTimeout(timer);motion.removeEventListener('change',reduce);};
   },[phase]);
+  useEffect(()=>{
+    if(phase!=='burst')return;
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(reduced){playSample('parcel-reveal');return;}
+    const timer=setTimeout(()=>playSample('parcel-reveal'),Math.round(puffTime*.49));
+    return ()=>clearTimeout(timer);
+  },[phase,playSample]);
   useLayoutEffect(()=>{if(revealed)title.current.focus({preventScroll:true});},[revealed]);
   async function openBox(){
     if(!sealed || busy.current)return;
@@ -55,8 +68,8 @@ export default function ParcelReveal({parcel,origin,collect,waiting,canPlace,pla
           <img src="/art/deliveries/jonnyponics-air.png" alt="Stamped parcel with a green leaf logo"/>
         </button>}
         {(phase==='burst' || revealed) && <SpecimenPortrait sku={parcel.sku} zoom={3} className="parcel-plant"/>}
-        {phase==='burst' && <div className="parcel-clouds" aria-hidden="true">{puffs.map(([x,y])=>
-          <i key={x+','+y} style={{'--x':x,'--y':y}}/>)}</div>}
+        {phase==='burst' && <div className="parcel-clouds" aria-hidden="true">{puffs.map(([x,y,width,delay,life])=>
+          <i key={x+','+y} style={{'--x':x,'--y':y,'--size':width+'%','--delay':delay+'ms','--life':life+'ms'}}/>)}</div>}
       </div>
       <div className="parcel-actions">
         {sealed && <><button onClick={openBox}>Tap to open</button><button className="parcel-secondary" onClick={close}>Leave at door</button></>}
@@ -64,7 +77,7 @@ export default function ParcelReveal({parcel,origin,collect,waiting,canPlace,pla
         {error && <p role="status">{error}</p>}
         {revealed && <><button disabled={!waiting || !canPlace} onClick={place}>Place in garden</button>
           <button className="parcel-secondary" onClick={close}>Keep in inventory</button>
-          {!canPlace && <p>Free a garden spot to place this plant.</p>}</>}
+          {!canPlace && <p>Free a garden spot to place this item.</p>}</>}
       </div>
     </div>
   </dialog>;

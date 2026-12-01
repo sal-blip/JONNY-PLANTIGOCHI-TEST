@@ -1,5 +1,6 @@
 """Check the studio sill, stool and foreground via the installed shop and room UI."""
 import os
+from parcel_steps import unwrap_to_place
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 from dew_lesson import READ_PLANT, sprout_fixture
@@ -23,13 +24,15 @@ with sync_playwright() as pw:
     page.goto(blank)
     page.evaluate(SEED_SETUP,plant)
     page.goto(url)
-    taps(page,'Open garden','Open iSEED','Shop','Maneki-neko · 30 coins','Buy','Next placement room')
+    taps(page,'Open garden','Open iSEED','Shop','Maneki-neko · 30 coins','Buy')
+    unwrap_to_place(page)
+    taps(page,'Next placement room')
     room=page.locator('.room-frame').nth(1)
     expect(room.locator('[data-destination]')).to_have_count(42)  # 45 shared minus four residents, plus stand
     if folder:=os.getenv('GARDEN_SCREENSHOTS'):
         Path(folder).mkdir(exist_ok=True, parents=True)
         page.screenshot(path=Path(folder)/'studio-spots.png')
-    taps(page,'Place at Right studio windowsill','Buy for 30 coins')
+    taps(page,'Place at Right studio windowsill','Place here')
     target=page.get_by_role('button',name='Maneki-neko · Right studio windowsill',exact=True)
     target.tap()
     taps(page,'Move to another spot','Place at Studio stool','Place here')

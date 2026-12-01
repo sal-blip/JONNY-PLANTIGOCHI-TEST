@@ -312,8 +312,13 @@ export function gardenStore(legacyStorage,visible){
           transaction('readonly',(_,raw,setup)=>{
             if(setup.epoch!==expected.epoch || setup.resetCleanup || !raw)throw stale();
             const plant=loadSnapshot(raw,Date.now(),visible());
-            if(plant.id!==expected.plant.id || !lifeOf(plant).items.some(i=>
-              i.id===receipt.id && i.sku===receipt.sku && i.slot===receipt.slot))throw stale();
+            const wallet=lifeOf(plant);
+            const matches=i=>i.id===receipt.id && i.sku===receipt.sku;
+            const found=receipt.order
+              ? wallet.deliveries?.some(matches) || wallet.items.some(matches) ||
+                [...plant.graduates,...(plant.waitingPlants ?? [])].some(i=>i.id===receipt.id && i.species===receipt.sku)
+              : wallet.items.some(i=>matches(i) && i.slot===receipt.slot);
+            if(plant.id!==expected.plant.id || !found)throw stale();
             return resultOf(plant,setup);
           },options.signal,6000).then(resolve,reject);
         },1200);

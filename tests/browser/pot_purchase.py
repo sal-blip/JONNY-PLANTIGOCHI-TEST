@@ -9,7 +9,7 @@ from dew_lesson import READ_PLANT
 
 
 CENTER = "Place at Center of the living room windowsill"
-BUY = "Buy for 12 coins"
+BUY = "Buy"
 RETURN = "Return to my seed"
 
 # Hold a separate, real readwrite transaction on the same object store. A second
@@ -43,8 +43,7 @@ DELAY_ACK = """() => {
     IDBObjectStore.prototype.put = function(value, key) {
         if (key === 'current' && typeof value === 'string') {
             const plant = JSON.parse(value);
-            if (plant.tutorial?.step === 'return' &&
-                plant.gardenLife.items.some(item => item.sku === 'terra' && item.slot === '0/window-middle')) {
+            if (plant.gardenLife.deliveries?.some(item => item.sku === 'terra')) {
                 IDBObjectStore.prototype.put = put;
                 const transaction = this.transaction;
                 const complete = transaction.oncomplete;
@@ -112,14 +111,14 @@ def resume_legacy_intro(page):
     page.reload()
 
 
-def select_center(page):
+def open_starter_listing(page):
     for label in ("Name your seed", "Keep Monstera"):
         button(page, label).tap()
     resume_legacy_intro(page)
     for label in (
         "Open toy menu", *(["Next toy item"] * 4),
         "Back on toy", "Open toy menu", "Choose Care", "Choose Water",
-        "Visit my garden", "Open iSEED", "Shop", "Terracotta pot · 12 coins", "Buy", CENTER,
+        "Visit my garden", "Open iSEED", "Shop", "Terracotta pot · 12 coins",
     ):
         button(page, label).tap()
     expect(button(page, BUY)).to_be_enabled()
@@ -180,9 +179,9 @@ def exercise(browser, source, case):
     page.on("pageerror", lambda error: errors.append(str(error)))
     try:
         page.goto(url)
+        open_starter_listing(page)
         page.evaluate("window.potDocumentId = crypto.randomUUID()")
         document_id = page.evaluate("window.potDocumentId")
-        select_center(page)
         if case in {"slow", "auto-retry", "retry"}:
             page.evaluate(BLOCK_WRITES)
         elif case == "committed":
@@ -190,43 +189,29 @@ def exercise(browser, source, case):
         elif case == "other-window":
             other = context.new_page()
             other.goto(url)
-            for label in ("Shop", "Terracotta pot · 12 coins", "Buy", CENTER):
+            for label in ("Shop", "Terracotta pot · 12 coins"):
                 button(other, label).tap()
             page.bring_to_front()
             page.evaluate(DELAY_REFRESH)
 
         button(page, BUY).tap()
         if case in {"slow", "auto-retry", "retry"}:
-            expect(button(page, "Saving…")).to_be_disabled()
-            if case == "slow":
-                background_and_return(page, context)
-                page.wait_for_timeout(350)
-            else:
-                expect(button(page, "Trying again…")).to_be_disabled(timeout=12000)
-                background_and_return(page, context)
-                if case == "retry":
-                    # Keep the competing transaction open through both attempts,
-                    # then retry with the same selected spot before releasing it.
-                    retry = button(page, "Retry save")
-                    expect(retry).to_be_enabled(timeout=12000)
-                    assert page.locator("main[data-surface]").get_attribute("data-tutorial") == "pot"
-                    retry.tap()
-                    expect(button(page, "Saving…")).to_be_disabled()
-                else:
-                    page.wait_for_timeout(300)
+            expect(button(page, BUY)).to_be_disabled()
+            background_and_return(page, context)
+            page.wait_for_timeout({"slow":350,"auto-retry":1500,"retry":2400}[case])
             page.evaluate("abort => window.releasePurchaseLock(abort)", case == "retry")
         elif case == "other-window":
-            expect(button(page, "Saving…")).to_be_disabled()
             button(other, BUY).tap()
-            expect(button(other, RETURN)).to_be_enabled()
-            assert_purchase(other)
+            expect(button(other, "Keep shopping")).to_be_visible()
             page.bring_to_front()
             page.evaluate("window.releaseRefresh()")
+            page = other
         elif case == "committed":
             page.wait_for_function("window.purchaseAckHeld")
-            assert_purchase(page)
-            expect(button(page, RETURN)).to_be_enabled(timeout=16000)
-
+        from parcel_steps import unwrap_to_place
+        unwrap_to_place(page)
+        button(page, CENTER).tap()
+        button(page, "Place here").tap()
         expect(button(page, RETURN)).to_be_enabled(timeout=18000)
         assert_purchase(page)
         button(page, RETURN).tap()
@@ -239,7 +224,7 @@ def exercise(browser, source, case):
         assert plant["tutorial"]["step"] == "boost"
         assert plant["gardenLife"]["balance"] == 200
         assert len(plant["gardenLife"]["items"]) == 1
-        assert page.evaluate("window.potDocumentId") == document_id, "The app recovered by reloading"
+        assert case=="other-window" or page.evaluate("window.potDocumentId") == document_id, "The app recovered by reloading"
         assert not errors, errors
         print(f"PASS {case}: center pot persisted once and returned to a 200-coin seed.", flush=True)
     except Exception:

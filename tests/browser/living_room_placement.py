@@ -1,5 +1,6 @@
 """Buy a shared decoration, move it from a shelf to the front floor, then reload."""
 import os
+from parcel_steps import unwrap_to_place
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 from dew_lesson import READ_PLANT, sprout_fixture
@@ -24,12 +25,13 @@ with sync_playwright() as pw:
     page.evaluate(SEED_SETUP,plant)
     page.goto(url)
     taps(page,'Open garden','Open iSEED','Shop','Maneki-neko · 30 coins','Buy')
+    unwrap_to_place(page)
     room=page.locator('.room-frame:not([inert])').first
     expect(room.locator('[data-destination]')).to_have_count(38)  # 41 shared minus four residents, plus stand
     if folder:=os.getenv('GARDEN_SCREENSHOTS'):
         Path(folder).mkdir(exist_ok=True, parents=True)
         page.screenshot(path=Path(folder)/'living-room-spots.png')
-    taps(page,'Place at Lower bookcase shelf, right','Buy for 30 coins')
+    taps(page,'Place at Lower bookcase shelf, right','Place here')
     target=page.get_by_role('button',name='Maneki-neko · Lower bookcase shelf, right',exact=True)
     target.tap()
     taps(page,'Move to another spot','Place at Front floor, fourth spot','Place here')

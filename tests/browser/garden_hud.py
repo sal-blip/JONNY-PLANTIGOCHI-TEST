@@ -10,7 +10,7 @@ from urllib.parse import parse_qs, urlparse
 from playwright.sync_api import expect, sync_playwright
 
 from dew_lesson import READ_PLANT, sprout_fixture
-from pot_purchase import select_center
+from pot_purchase import open_starter_listing
 from scene_music import SEED_SETUP, button, context_for, taps
 
 SHARE = "Share Plantigochi"
@@ -289,8 +289,8 @@ def tutorial(browser, source):
         expect(button(page, "Name your seed")).to_be_visible()
         for name in (MENU, SHARE):
             expect(button(page, name)).to_have_count(0)
-        select_center(page)
-        expect(button(page, "Buy for 12 coins")).to_be_visible()
+        open_starter_listing(page)
+        expect(button(page, "Buy")).to_be_visible()
         expect(page.locator(".garden-purse span").first).to_have_text("12")
         for name in (MENU, SHARE, "Open iSEED"):
             expect(button(page, name)).to_have_count(0)

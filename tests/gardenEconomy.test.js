@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {care,graduate,HOUR,newPlant,readPlant,relocateGraduate,replant,wake,WEEK} from '../src/game.js';
-import {collectPlantDelivery,orderPlant,addRealPlant,itemSlotsFor,canSetItem,catalog,checkIn,destinationKey,earnWin,fitsBackupChange,framePhoto,lifeOf,placeItem,removeNote,saveNote,setWishlistItem,shopWishlist,storeItem,validGardenLife} from '../src/gardenEconomy.js';
+import {collectDelivery,orderShopItem,addRealPlant,itemSlotsFor,canSetItem,catalog,checkIn,destinationKey,earnWin,fitsBackupChange,framePhoto,lifeOf,placeItem,removeNote,saveNote,setWishlistItem,shopWishlist,storeItem,validGardenLife} from '../src/gardenEconomy.js';
 import {packGardenBackup,prepareRestoredGarden,readGardenBackup} from '../src/gardenBackup.js';
 import {backupLimit} from '../src/gardenScenes.js';
 
@@ -11,24 +11,36 @@ const seed=()=>newPlant(morning,'Aki');
 function buy(p,sku,id,slot){
   if(catalog[sku].kind!=='plant')return placeItem(p,{sku,id,slot,buy:true,expected:destinationKey(p,slot)},morning);
   if(!canSetItem(p,sku,slot))return p;
-  const ordered=orderPlant(p,sku,id,morning);
-  return p===ordered?p:graduate(collectPlantDelivery(ordered,id),id,slot,morning);
+  const ordered=orderShopItem(p,sku,id,morning,morning);
+  return p===ordered?p:graduate(collectDelivery(ordered,id,morning+5000),id,slot,morning);
 }
+test('pots, frames and decorations ship after five real seconds and enter loose inventory once',()=>{
+  for(const sku of ['terra','oak','neko']){
+    const p=checkIn(seed(),morning),funded={...p,gardenLife:{...p.gardenLife,balance:100}};
+    const paid=orderShopItem(funded,sku,'parcel',later,morning);
+    assert.equal(lifeOf(paid).balance,100-catalog[sku].price);
+    assert.equal(collectDelivery(paid,'parcel',morning+4999),paid);
+    const opened=collectDelivery(paid,'parcel',morning+5000);
+    assert.deepEqual(lifeOf(opened).items,[{sku,id:'parcel',slot:null}]);
+    assert.equal(collectDelivery(opened,'parcel',morning+5001),opened);
+    assert.ok(validGardenLife(opened));
+  }
+});
 test('paid parcels survive backup, queue in order and grant a plant exactly once',async()=>{
   const start=checkIn(seed(),morning),sku='snake-plant';
   const funded={...start,gardenLife:{...start.gardenLife,balance:200}};
-  assert.equal(orderPlant(start,sku,'one',morning),start);
-  assert.equal(orderPlant(funded,'terra','one',morning),funded);
-  let p=orderPlant(funded,sku,'one',morning);
-  assert.equal(orderPlant(p,sku,'one',morning),p);
-  p=orderPlant(p,sku,'two',morning);
+  assert.equal(orderShopItem(start,sku,'one',morning),start);
+  assert.equal(orderShopItem(funded,'unknown','one',morning),funded);
+  let p=orderShopItem(funded,sku,'one',morning,morning);
+  assert.equal(orderShopItem(p,sku,'one',morning),p);
+  p=orderShopItem(p,sku,'two',morning,morning);
   const {blob}=packGardenBackup(JSON.stringify(p),new Map());
   p=(await prepareRestoredGarden(await readGardenBackup(blob),morning)).plant;
   assert.equal(lifeOf(p).balance,0);
-  assert.equal(collectPlantDelivery(p,'two'),p);
-  p=collectPlantDelivery(p,'one');
-  assert.equal(collectPlantDelivery(p,'one'),p);
-  p=collectPlantDelivery(p,'two');
+  assert.equal(collectDelivery(p,'two'),p);
+  p=collectDelivery(p,'one');
+  assert.equal(collectDelivery(p,'one'),p);
+  p=collectDelivery(p,'two');
   assert.equal(p.waitingPlants.length,2);
   assert.deepEqual(lifeOf(p).deliveries,[]);
   p=graduate(p,'one',0,morning);

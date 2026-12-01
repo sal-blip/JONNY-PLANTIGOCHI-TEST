@@ -12,6 +12,7 @@ function fadeEffect(ctx, channel) {
 
 export function useGardenSound({ enabled, intro, leafReady, effectsVolume=1 }) {
   const context = useRef(null), effects = useRef(null), chatEffects = useRef(null), note = useRef(0);
+  const buffers = useRef(new Map()), samples = useRef(new Set());
   const buttonEffects = useRef(null);
   const output = useRef(null), levels = useRef({enabled, effectsVolume});
   const [readyContext, setReadyContext] = useState(null);
@@ -26,6 +27,7 @@ export function useGardenSound({ enabled, intro, leafReady, effectsVolume=1 }) {
   }, [enabled, effectsVolume]);
 
   const hush = useCallback(() => {
+    for (const stop of [...samples.current]) stop();
     fadeEffect(context.current, effects);
     fadeEffect(context.current, chatEffects);
     fadeEffect(context.current, buttonEffects);
@@ -51,6 +53,37 @@ export function useGardenSound({ enabled, intro, leafReady, effectsVolume=1 }) {
       return ctx;
     } catch { return null; }
   }, []);
+
+  const playSample = useCallback((name,{loop=false}={}) => {
+    if (!levels.current.enabled || !levels.current.effectsVolume || document.hidden) return;
+    const ctx=unlock();
+    if (!ctx) return;
+    let source, cancelled=false;
+    const stop=()=>{
+      cancelled=true;
+      if(source){source.stop();source.disconnect();source=null;}
+      samples.current.delete(stop);
+    };
+    samples.current.add(stop);
+    if(!buffers.current.has(name)){
+      const loading=fetch('/sfx/'+name+'.mp3').then(response=>{
+        if(!response.ok)throw new Error('Missing sound');
+        return response.arrayBuffer();
+      }).then(bytes=>ctx.decodeAudioData(bytes));
+      buffers.current.set(name,loading);
+      loading.catch(()=>buffers.current.delete(name));
+    }
+    buffers.current.get(name).then(buffer=>{
+      if(cancelled || ctx!==context.current || document.hidden || !levels.current.enabled || !levels.current.effectsVolume){stop();return;}
+      source=ctx.createBufferSource();
+      source.buffer=buffer;
+      source.loop=loop;
+      source.connect(output.current);
+      source.onended=()=>{source?.disconnect();source=null;samples.current.delete(stop);};
+      source.start();
+    }).catch(stop);
+    return stop;
+  },[unlock]);
 
   useEffect(() => {
     if (!enabled || !visible) return;
@@ -105,5 +138,5 @@ export function useGardenSound({ enabled, intro, leafReady, effectsVolume=1 }) {
     output.current = null;
     if (ctx) { ctx.onstatechange = null; void ctx.close().catch(() => {}); }
   }, [hush]);
-  return { play, unlock, running: !!readyContext };
+  return { play, playSample, unlock, running: !!readyContext };
 }

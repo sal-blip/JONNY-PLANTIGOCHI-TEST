@@ -217,9 +217,10 @@ def play(browser, url):
     }""")
     tap("Terracotta pot · 12 coins")
     tap("Buy")
-    expect_arrival_bell("Terracotta pot")
+    from parcel_steps import unwrap_to_place
+    unwrap_to_place(page)
     tap("Place at Center of the living room windowsill")
-    tap("Buy for 12 coins")
+    tap("Place here")
     button("Return to my seed").wait_for()
     balance(0)
     assert page.locator('[data-pot-slot="0/window-middle"]').count() == 1

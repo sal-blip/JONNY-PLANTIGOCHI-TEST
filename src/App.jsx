@@ -258,7 +258,7 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
     plant.deadAt===null && plant.fungusAt==null && (storage.firstDay?.id===plant.id || plant.sproutDebut===plant.id));
   useGameplayMusic({plant,musicVolume,phase:storage.phase,sproutInvitation,recordPlaying:Boolean(playingRecordId)});
   const recordActive=surface!=='toy';
-  const apps=useGardenPhoneApps({page:app,open:setApp,plant,now,musicVolume,commit,roomRef,raised:phoneActive,playingRecordId,onSelectRecord:setPlayingRecordId,beginPlacement,homePlant:enterGraduation,visitDoor:()=>{go('garden');roomRef.current?.visitMailbox();},showEntry,onShowEntered:()=>setShowEntry(null)});
+  const apps=useGardenPhoneApps({page:app,open:setApp,plant,now,musicVolume,commit,roomRef,raised:phoneActive,playingRecordId,onSelectRecord:setPlayingRecordId,beginPlacement,homePlant:enterGraduation,showEntry,onShowEntered:()=>setShowEntry(null)});
   const gardenLife=lifeOf(roomGarden);
   const [revealMuted,setRevealMuted]=useState(false);
   useEffect(()=>{
@@ -271,7 +271,7 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
     if(!plant || tutorial)return;
     return watchDailyVisit(visit?.date || '',time=>{void commit(p=>openDailyVisit(p,time));});
   },[day,visit?.date,plant?.id,Boolean(tutorial),commit]);
-  const { play, unlock, running } = useGardenSound({enabled:Boolean(plant), effectsVolume:intro && revealMuted ? 0 : fxVolume, intro, leafReady});
+  const { play, playSample, unlock, running } = useGardenSound({enabled:Boolean(plant), effectsVolume:intro && revealMuted ? 0 : fxVolume, intro, leafReady});
   const [draftPhoto, setDraftPhoto] = useState(null);
   const originalPhoto=useRef(null);
   const scenery = useRef(null);
@@ -507,7 +507,7 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
       }
     }}>
     <div className="garden-room-layer" {...passage.roomGestureProps} inert={!roomActive?'':undefined} aria-hidden={!roomActive || undefined}>
-      <Collector ref={roomRef} gardenTour={gardenTour} onRoomVisit={visitTourRoom} playingRecordId={playingRecordId} onSelectRecord={setPlayingRecordId} recordActive={recordActive} musicVolume={musicVolume}
+      <Collector playSample={playSample} ref={roomRef} gardenTour={gardenTour} onRoomVisit={visitTourRoom} playingRecordId={playingRecordId} onSelectRecord={setPlayingRecordId} recordActive={recordActive} musicVolume={musicVolume}
         onOverlayChange={setRoomOverlayOpen} globalMenuOpen={Boolean(page)} active={roomActive} showControls={surface!=='toy' || transitioning} backdropVisible={roomVisible} plant={roomGarden} commit={commit} now={now} wallNow={wallNow} plantClock={plantClock}
         onPlacementDone={()=>{if(current.current?.tutorial?.step==='return')setApp('phone');}}
         raisePhone={raiseGardenPhone} returnToToy={returnToSeed} onPlacementCancel={()=>go('phone')}
@@ -539,7 +539,7 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
         'Tap the rewards calendar to collect your daily reward and take a free spin.'
       }</p>{routeError && <div className="chat-actions"><button disabled={routePending} onClick={()=>advanceTour(gardenTour)}>Retry saving this step</button></div>}</GuideChat>}
       {guide && ((roomActive && !toyLesson) || leavingPotReceipt) && !roomOverlayOpen && !page && <GuideChat cue={leavingPotReceipt?'return':tutorial?.step || "garden"} className="room-guide">
-        <p>{tutorial?.step==='return' || leavingPotReceipt?'My pot is in place! When I’m fully grown, I can live here.':'Welcome home! Grown plants live here. Tap the phone at the bottom right to open iSEED.'}</p>
+        <p>{tutorial?.step==='return' || leavingPotReceipt?'My starter pot is here! When I’m fully grown, I can live here.':gardenLife.deliveries?.length?'Listen for the doorbell, then tap the red delivery marker.':'Welcome home! Grown plants live here. Tap the phone at the bottom right to open iSEED.'}</p>
         {(tutorial?.step==='return' || leavingPotReceipt) && <div className="chat-actions"><button disabled={routePending || leavingPotReceipt} onClick={returnToSeed}>{routePending || leavingPotReceipt?'Returning…':'Return to my seed'}</button></div>}</GuideChat>}
     </div>
     <div className="standalone-toy-layer" {...passage.toyGestureProps}
@@ -558,7 +558,7 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
           if(guide && !tutorial && id==='shop' && !await storage.setup('game'))return;
           apps.openApp(id);
         }} busy={apps.busy} active={phoneVisible}/>:<>
-          {app==='shop' && tutorial?.step==='pot' && <GuideChat className="app-guide" cue={phoneVisible?app:null}><p>Open the terracotta pot and tap Buy. Then pick a glowing spot to place it.</p></GuideChat>}
+          {app==='shop' && tutorial?.step==='pot' && <GuideChat className="app-guide" cue={phoneVisible?app:null}><p>{gardenLife.deliveries?.length?'Return to the garden and listen for the doorbell.':'Open the terracotta pot and tap Buy to order your first delivery.'}</p></GuideChat>}
           {phoneVisible && (app!=='postcard' || tutorial) && Object.hasOwn(appHints,app) && <FirstHint key={app} id={app} plant={plant} commit={commit} className="app-guide">{appHints[app]}</FirstHint>}
           {apps.content}</>}
       </ISeedPhone>}
@@ -605,7 +605,7 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
         restoreFocus.current=event.currentTarget;
         setRewardHint(null);setPage('goals');
       }}><img src={rewardIcon} alt=""/>Rewards ready</button>}
-    {page==='daily' && plant && <DailyRewards key={visit?.date} finishTour={gardenTour==='rewards'?finishRewardTour:null} viewPlant={()=>{setPage(null);go('toy');}} plant={plant} commit={commit} plantClock={plantClock} close={()=>setPage(gardenTour==='rewards'?null:'goals')}/>}
+    {page==='daily' && plant && <DailyRewards playSample={playSample} key={visit?.date} finishTour={gardenTour==='rewards'?finishRewardTour:null} viewPlant={()=>{setPage(null);go('toy');}} plant={plant} commit={commit} plantClock={plantClock} close={()=>setPage(gardenTour==='rewards'?null:'goals')}/>}
     {page && page !== 'daily' && page !== 'photo' && page !== 'welcome' && page !== 'rename' && <GardenDialog page={page} title={titles[page]} onDebug={page==='settings'?openDebug:undefined} back={page === 'menu' || page === 'share' || page === 'goals' ? null : () => open(parent)} close={() => setPage(null)}>
       {page === 'goals' && <GardenGoals plant={plant} now={wallNow} pendingRewards={pendingRewards}
         onRewards={()=>setPage('daily')}

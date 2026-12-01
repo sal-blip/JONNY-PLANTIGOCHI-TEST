@@ -41,7 +41,7 @@ Tap a garden object to inspect it. If a plant occupies a purchased pot, choose w
 - **Pot only** lets you move, swap or store the container. The plant stays in its spot.
 - **Plant + pot** moves both together. Choose a pulsing placement circle and confirm. Rearranging the room is free.
 
-After the first garden tour, swipe right from the living room or tap the left chevrons to reveal the front entryway. Tap the oak door to open it onto the wooded path, then tap it again to close it. When a shop plant arrives, follow the red exclamation mark and open the door. Tap the parcel for a closer look, then tap to unwrap it. You can place your plant immediately or keep it in iSEED Inventory.
+After the first garden tour, swipe right from the living room or tap the left chevrons to reveal the front entryway. Tap the oak door to open it onto the wooded path, then tap it again to close it. Garden Shop packages arrive five seconds after purchase. Listen for the doorbell, then follow the red exclamation mark and open the door. Tap the parcel for a closer look, then tap to unwrap it. You can place the item immediately or keep it in iSEED Inventory.
 
 Placed plants in the garden, Plant Studio and greenhouse need a drink every 24 hours. A small blue drop appears beside a thirsty plant. Tap the plant or its pot to see the water reservoir on the left, then tap **Water plant** to refill it. The reservoir follows the plant when you move or repot it. Placed plants can stay dry without dying.
 
@@ -51,7 +51,7 @@ Tap the phone icon in the garden. The seed-shaped Home button returns to the iSE
 
 | App | What you can do |
 | --- | --- |
-| **Shop** | Buy pots, photo frames, decorations or fully grown plants with Garden Coins. **Compare garden sizes** shows each item beside a terracotta pot at windowsill depth. Tap an item for a closer look, or tap its heart to save it in the **Wishlist** tab beside **My items**. Back returns to browsing. Buying a grown plant spends the coins and delivers the plant to the front door. For pots, frames and decorations, choose a spot and confirm placement to spend the coins. |
+| **Shop** | Buy pots, photo frames, decorations or fully grown plants with Garden Coins. **Compare garden sizes** shows each item beside a terracotta pot at windowsill depth. Tap an item for a closer look, or tap its heart to save it in the **Wishlist** tab beside **My items**. Back returns to browsing. Buying spends the coins and sends the item to your front door via JonnyPonicsAir. |
 | **Plantigotchi** | See your current plant’s growth and care readings, read the toy guide, and browse all 32 named silhouettes. Each species you raise to maturity reveals its full-color portrait. |
 | **Inventory** | Find a mature plant awaiting placement, place stored items, or manage items already in the room. |
 | **Journal** | Read your pocket plant’s milestones, write notes, and track observations, watering, feeding and repotting for your real plants. |

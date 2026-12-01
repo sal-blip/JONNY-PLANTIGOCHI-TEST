@@ -33,7 +33,7 @@ function PrizeReels({prize,rolling=false,atRest=false}){
   </div>;
 }
 
-export default function DailyRewards({plant,commit,close,finishTour,viewPlant,plantClock=Date.now}){
+export default function DailyRewards({plant,playSample,commit,close,finishTour,viewPlant,plantClock=Date.now}){
   const modal=useRef(null),pending=useRef(false);
   const [busy,setBusy]=useState(''),[error,setError]=useState('');
   const [selection,select]=useState(null),[spinScene,setSpinScene]=useState('');
@@ -67,6 +67,14 @@ export default function DailyRewards({plant,commit,close,finishTour,viewPlant,pl
     motion?.addEventListener?.('change',onMotion);
     return ()=>{clearTimeout(timer);motion?.removeEventListener?.('change',onMotion);};
   },[spinning]);
+  useEffect(()=>{
+    if(spinning && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return playSample('reel-count',{loop:true});
+    if(spinScene==='prize' && prize){
+      const sound=prize.sku?'collector-win':prize.id==='growth'?'growth-win':'coin-win';
+      return playSample(sound);
+    }
+  },[spinScene,spinning,prize,playSample]);
   useLayoutEffect(()=>{
     if(spinScene==='saving' || spinScene==='prize' || spinScene==='growth-used')sceneHeading.current?.focus({preventScroll:true});
     else if(!spinScene && returnToSlot.current){

@@ -69,9 +69,9 @@ npm test
 The collection uses the complete catalog for legacy purchases and the active sale entries for the shop. New plant purchases and pending seed choices use save version 4 so older clients open recovery rather than overwriting those records. Shop residents are excluded when ranking species already raised. [Collection plan](../plant-collection-plan.md) · [Homecoming walkthrough](../../tests/browser/garden_homecoming.py)
 
 
-### Plant deliveries
+### Garden Shop deliveries
 
-A grown plant order spends Garden Coins and appends its ID, SKU and order time to `gardenLife.deliveries` in the same save transaction. The oldest parcel appears on the doorstep. Inspecting it keeps it sealed. Unwrapping atomically moves it to `waitingPlants` with the same ID and shop provenance before the cloud animation starts. A second tap or another window cannot claim that ID twice. Inventory, placement and backup restore use the same resident record. [Delivery walkthrough](../../tests/browser/plant_delivery.py)
+Each order spends Garden Coins and appends its ID, SKU, plant-clock order time and wall-clock arrival time to `gardenLife.deliveries` in the same save transaction. Five real seconds after checkout the doorbell rings and the garden marker appears. Old shipments without an arrival timestamp are ready immediately. The oldest ready parcel appears on the doorstep. Inspecting it keeps it sealed. Unwrapping puts plants into `waitingPlants` with shop provenance. Pots, frames and decorations enter `items` with an empty slot. Both keep the parcel ID and commit before the cloud animation. A second tap or another window cannot claim that ID twice. Inventory, placement and backup restore use the same resident record. [Delivery walkthrough](../../tests/browser/plant_delivery.py)
 
 ### Garden spin
 

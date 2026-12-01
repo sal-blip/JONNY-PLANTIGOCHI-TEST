@@ -109,7 +109,8 @@ export function ISeedHome({plant,open,guide=false,busy=false,active=false}){
   return <div className={'iseed-home'+(night?' is-night':'')} data-phone-wallpaper="" data-handset-pull="">
     <ScreenLandscape night={night}/>
     {guide?<GuideChat className="phone-guide" cue={active?'launcher-'+(plant.tutorial?.step || 'shop'):null}><p>{
-      plant.tutorial?.step==='return'?'Your pot is in place! Tap Garden, then swipe back to check on your seed.':
+      plant.tutorial?.step==='pot' && plant.gardenLife?.deliveries?.length?'Tap Garden to collect your delivery when the doorbell rings.':
+      plant.tutorial?.step==='return'?'Your starter pot is here! Tap Garden, then swipe back to check on your seed.':
       plant.tutorial?'Let’s find a pot for your room. Tap the glowing Shop. Your starter pot costs 12 coins.':
       'Tap Shop to see what your coins can buy. A terracotta pot costs 10.'
     }</p></GuideChat>:<div className="iseed-home-clock"><time dateTime={now.toISOString()}>{clockLabel.format(now)}</time><span>{dateLabel.format(now)}</span></div>}

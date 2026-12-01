@@ -9,6 +9,8 @@ with sync_playwright() as pw:
     ctx, url, blank = context_for(browser, str(Path('dist').resolve()))
     page = ctx.new_page()
     page.set_default_timeout(8000)
+    sounds=[]
+    page.on('request',lambda req: sounds.append(req.url.rsplit('/',1)[-1]) if '/sfx/' in req.url else None)
     errors = []
     page.on('pageerror',lambda err:errors.append(str(err)))
     p = sprout_fixture()['plant']
@@ -21,12 +23,13 @@ with sync_playwright() as pw:
     page.goto(url)
     taps(page,'Open garden','Open iSEED','Shop','Snake plant · 100 coins','Buy')
     receipt=page.get_by_role('dialog',name='Delivery for you')
-    expect(receipt).to_contain_text('Your Snake plant is at the front door.')
-    taps(page,'Keep shopping','Raven ZZ · 180 coins','Buy','Go to front door')
-    expect(button(page,'Oak front door')).to_be_visible()
+    expect(page.locator('.parcel-target,.mail-marker')).to_have_count(0)
+    expect(receipt).to_contain_text('Your package is on its way via JonnyPonicsAir.')
+    expect(button(page,'Go to front door')).to_have_count(0)
+    taps(page,'Keep shopping','Raven ZZ · 180 coins','Buy','Keep shopping')
     page.reload()
-    taps(page,'Open garden','Plant delivery at the front door','Oak front door')
-    marker=button(page,'Plant delivery at the front door')
+    taps(page,'Open garden','Package at the front door','Oak front door')
+    marker=button(page,'Package at the front door')
     box=button(page,'Unwrap JonnyPonicsAir parcel')
     expect(marker).to_be_visible()
     expect(box).to_be_visible()
@@ -46,7 +49,7 @@ with sync_playwright() as pw:
     page.screenshot(path='/tmp/delivery-sealed.png')
     taps(page,'Tap to open parcel')
     expect(scene).to_have_attribute('data-phase','burst')
-    expect(scene.locator('.parcel-clouds i')).to_have_count(6)
+    expect(scene.locator('.parcel-clouds i')).to_have_count(12)
     expect(button(page,'Place in garden')).to_have_count(0)
     expect(scene).to_have_accessible_name('Snake plant')
     taps(page,'Keep in inventory')
@@ -64,5 +67,6 @@ with sync_playwright() as pw:
     assert [r['species'] for r in state['waitingPlants'] if r.get('delivered')]==['snake-plant']
     assert wallet()['deliveries']==[] and wallet()['balance']==0
     expect(marker).to_have_count(0)
+    assert {'doorbell.mp3','oak-door.mp3','parcel-reveal.mp3'}<=set(sounds),sounds
     assert not errors,errors
     print('Passed ordering, receipt, reload, sealed preview, animated and reduced-motion unwrapping, queued pickup, inventory and placement.')

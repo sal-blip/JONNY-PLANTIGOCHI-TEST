@@ -8,7 +8,7 @@ import GardenRecord,{RecordControls} from './GardenRecord.jsx';
 import {decorPlaces} from './roomShopArt.js';
 import {prepareNativeArt} from './shopSprites/nativeArt.js';
 import {prepareRoomPhotos} from './framePhotoMedia.js';
-import {catalog,itemPrice,lifeOf,collectPlantDelivery,canRepotAt,canSetPlant,itemSlotsFor,canSetItem,destinationKey,placeItem,framePhoto,storeItem,fitsBackupChange} from './gardenEconomy.js';
+import {catalog,itemPrice,lifeOf,collectDelivery,canRepotAt,canSetPlant,itemSlotsFor,canSetItem,destinationKey,placeItem,framePhoto,storeItem,fitsBackupChange} from './gardenEconomy.js';
 import './gardenMarket.css';
 import GardenKeepsakes from './GardenKeepsakes.jsx';
 import {ROOT_TIME,replant,takeCutting,canHomePlant,gardenSoil,waterGardenPlant} from './game.js';
@@ -18,6 +18,7 @@ import {drawRoom,placesFor,ROOM_WIDTH,ROOM_HEIGHT,roomLight,roomCeilingHeight} f
 import {drawPottedPlant} from './roomPlant.js';
 import {allGardenViews,GREENHOUSE,gardenViews,slotFor,viewForSlot,speciesName,viewName} from './gardenLayout.js';
 import RoomView from './RoomView.jsx';
+import {useArrivedParcel} from './useArrivedParcel.js';
 import ParcelReveal from './ParcelReveal.jsx';
 import FrontEntry from './FrontEntry.jsx';
 import {frontDoorTarget,frontEntryWidth} from './frontEntryArt.js';
@@ -51,12 +52,14 @@ function firstVacantRoom(plant){
   return 0;
 }
 
-const Collector=forwardRef(function Collector({active,showControls=active,backdropVisible=false,recordActive=active,musicVolume,plant,commit,now,wallNow=now,plantClock=Date.now,move,relocate,raisePhone,returnToToy,purr,
+const Collector=forwardRef(function Collector({active,showControls=active,backdropVisible=false,recordActive=active,musicVolume,plant,commit,now,wallNow=now,plantClock=Date.now,move,relocate,raisePhone,returnToToy,purr,playSample,
   playingRecordId,onSelectRecord,onOverlayChange,globalMenuOpen,onPlacementCancel,onPlacementDone,gardenTour,onRoomVisit},ref) {
   const graduates=plant.graduates;
   const [inGreenhouse,setInGreenhouse]=useState(false);
   const [frontOpen,setFrontOpen]=useState(false),[frontVisible,setFrontVisible]=useState(false);
-  const parcel=lifeOf(plant).deliveries?.[0];
+  const deliveries=lifeOf(plant).deliveries;
+  const parcel=useArrivedParcel(deliveries,playSample);
+  const allowMailbox=!plant.tutorial || (plant.tutorial.step==='pot' && Boolean(deliveries?.length));
   const [openedParcel,setOpenedParcel]=useState(null);
   const curtain=useRef(null),crossing=useRef(false);
   const count=inGreenhouse?1:gardenViews(graduates);
@@ -103,7 +106,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     return {slot:dropOver,plant:inHand,pot:carry.repot?null:sourcePot};
   },[Boolean(ghost),inHand,dropOver,collection,carry?.repot,sourcePot,plant]);
   const placing=Boolean(inHand) || picking || Boolean(shopMove);
-  const canVisitEntry=!inGreenhouse && !gardenTour && !placing && !plant.tutorial;
+  const canVisitEntry=!inGreenhouse && !gardenTour && !placing && allowMailbox;
   const entryNavigation=useRef(canVisitEntry);
   entryNavigation.current=canVisitEntry;
   canFocus.current=active && !globalMenuOpen && !panel;
@@ -475,10 +478,14 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     setInspectionPart(null);
     setItemId(i.id);setNotice('');setPanel('item');
   }
+  function toggleFrontDoor(){
+    if(!frontOpen)playSample('oak-door');
+    setFrontOpen(!frontOpen);
+  }
   function visitMailbox(){
     if(inGreenhouse)goToView(0);
     travel(entryway);
-    if(frontVisible && !frontOpen)setFrontOpen(true);
+    if(frontVisible && !frontOpen)toggleFrontDoor();
   }
   function previewParcel(event){
     if(!parcel || pending.current)return;
@@ -784,6 +791,13 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
       setNotice('Watered '+name+'.');
     }
   }
+  const opened=openedParcel?.parcel;
+  const plantParcel=opened && catalog[opened.sku].kind==='plant';
+  function placeDelivery(){
+    goToView(0);
+    if(plantParcel)beginGraduation(opened.id);
+    else startPlacement({id:opened.id,sku:opened.sku,from:null,buy:false});
+  }
   const available=active && !globalMenuOpen;
   const guidingPot=Boolean(starterPurchase.current && shopMove);
   return <section className="collector" aria-label="Collector garden" aria-hidden={!available || undefined} inert={!available?'':undefined}
@@ -815,15 +829,15 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
       }}>
       <div className="room-strip" style={{'--rooms':inGreenhouse?1:count+passage+entryWidth}}>
         {!inGreenhouse && <FrontEntry worldHeight={worldHeight} hour={hour} visible={frontVisible} open={frontOpen} hasParcel={Boolean(parcel)} pickUp={previewParcel}
-          active={frontVisible && canVisitEntry && available && !panel && !busy} toggle={()=>setFrontOpen(open=>!open)}/>}
+          active={frontVisible && canVisitEntry && available && !panel && !busy} toggle={toggleFrontDoor}/>}
         {Object.keys(potted).map(k=><RoomView stage={stage} key={inGreenhouse?GREENHOUSE:k} frameIndex={inGreenhouse?0:frameStart(+k)} index={inGreenhouse?GREENHOUSE:+k} onDoor={guidingPot?null:passDoor} onScreen={detailScale>0 && ((+k>=visible[0] && +k<=visible[1]) || (inspectionRooms && +k>=inspectionRooms[0] && +k<=inspectionRooms[1]))} running={active && !gardenTour} ambient={backdropVisible || guidingPot || Boolean(gardenTour)} worldHeight={worldHeight} detailScale={detailScale} crop={focusCrops?.[k]} plants={potted[k]} hour={hour} now={now}
           garden={plant} playingItemId={playingRecordId} shopItems={sceneItems} shopMove={shopMove} inspectItem={inspectItem} panelOpen={Boolean(panel || globalMenuOpen)} openKeepsake={openKeepsake} jarProgress={jarProgress} leafCount={plant.book.length} placing={placing} busy={busy} carry={carry} hoverPlacement={hoverPlacement} dragging={Boolean(ghost)} selected={dropOver??slot} choose={choose} cat={cat?.index===+k?cat:null} petCat={onCat}/>)}
       </div>
     </div></div>
     <div className="greenhouse-curtain" ref={curtain} hidden aria-hidden="true"/>
     <div className="room-controls" hidden={(!showControls && !guidingPot) || Boolean(panel || globalMenuOpen)}>
-      {parcel && !placing && !plant.tutorial && !gardenTour && <button type="button" className="mail-marker"
-        aria-label="Plant delivery at the front door" title="Plant delivery at the front door" disabled={!available || busy}
+      {parcel && !placing && allowMailbox && !gardenTour && <button type="button" className="mail-marker"
+        aria-label="Package at the front door" title="Package at the front door" disabled={!available || busy}
         onClick={visitMailbox}>
         <svg aria-hidden="true" viewBox="0 0 28 34" width="25" height="30">
           <path d="M14 32C11 27 2 19 2 13a12 12 0 1 1 24 0c0 6-9 14-12 19Z" fill="#ee9b91" stroke="#713e3b" strokeWidth="1.5"/>
@@ -868,11 +882,11 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
       {ghost && inHand && !hoverPlacement && <canvas className="carried-plant" ref={ghostCanvas} width={112*detailScale} height={154*detailScale} aria-hidden="true" style={{left:ghost.x,top:ghost.y,'--carry-scale':camera.current/ROOM_WIDTH}}/>}
     </div>
     <GardenRecord active={recordActive} musicVolume={musicVolume} playing={Boolean(playingRecordId)} onPlayingChange={()=>onSelectRecord(null)}/>
-    {available && panel==='delivery' && openedParcel && <ParcelReveal {...openedParcel}
-      collect={id=>change(p=>collectPlantDelivery(p,id))}
-      waiting={canHomePlant(plant,openedParcel.parcel.id)}
-      canPlace={allGardenViews(graduates).some(view=>placesFor(view).some(spot=>canSetPlant(plant,slotFor(view,spot))))}
-      place={()=>{goToView(0);beginGraduation(openedParcel.parcel.id);}} close={closePanel}/>}
+    {available && panel==='delivery' && openedParcel && <ParcelReveal {...openedParcel} playSample={playSample}
+      collect={id=>change(p=>collectDelivery(p,id))}
+      waiting={plantParcel?canHomePlant(plant,opened.id):items.some(i=>i.id===opened.id && i.slot===null)}
+      canPlace={allGardenViews(graduates).some(view=>plantParcel?placesFor(view).some(spot=>canSetPlant(plant,slotFor(view,spot))):itemSlotsFor(view,catalog[opened.sku].kind).some(slot=>canSetItem(plant,opened.sku,slot,null)))}
+      place={placeDelivery} close={closePanel}/>}
     {available && panel && inspectTarget.current && <GardenInspection title={panelTitle[panel]}
       location={inspectLocation!=null?placeName(inspectLocation):null} close={panel==='move'?cancelCarry:closePanel} waterLevel={soil?.percent}>
       {soil && <button type="button" className="inspection-water" disabled={busy || !soil.due} onClick={waterInspectedPlant}>

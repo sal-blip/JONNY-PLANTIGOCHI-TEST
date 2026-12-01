@@ -185,5 +185,6 @@
 .parcel-target:focus-visible,.mail-marker:focus-visible{outline:2px solid #fff3cd;outline-offset:2px;border-radius:6px}
 .mail-marker{position:absolute;left:max(6px,env(safe-area-inset-left));top:48%;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;background:transparent;cursor:pointer;pointer-events:auto}
 .mail-marker svg{filter:drop-shadow(0 1px 2px #463b3655)}
-@media(prefers-reduced-motion:no-preference){.mail-marker svg{animation:room-water-float 2.5s ease-in-out infinite}}
+@keyframes mail-arrival{from{opacity:0;transform:translateX(-8px) scale(.8)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){.mail-marker{animation:mail-arrival .3s ease-out}.mail-marker svg{animation:room-water-float 2.5s ease-in-out infinite}}
 .shop-parcel-art{width:min(48%,160px);height:auto;image-rendering:pixelated;margin:0 auto}

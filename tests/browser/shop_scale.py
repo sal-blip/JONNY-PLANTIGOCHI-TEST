@@ -1,4 +1,5 @@
 """Check every comparison tile and buy a pot directly from the scale view."""
+from parcel_steps import unwrap_to_place
 from pathlib import Path
 from playwright.sync_api import expect,sync_playwright
 from scene_music import SEED_SETUP,context_for,taps
@@ -61,7 +62,9 @@ with sync_playwright() as p:
     expect(detail.locator('canvas')).to_have_attribute('width','648')
     page.keyboard.press('Escape')
     expect(page.get_by_role('button',name='Bog Frog Pot · 30 coins')).to_be_focused()
-    taps(page,'Bog Frog Pot · 30 coins','Buy','Place at Center of the coffee table','Buy for 30 coins')
+    taps(page,'Bog Frog Pot · 30 coins','Buy')
+    unwrap_to_place(page)
+    taps(page,'Place at Center of the coffee table','Place here')
     expect(page.get_by_label('Bog Frog Pot · Center of the coffee table')).to_be_visible()
     page.reload()
     taps(page,'Open garden')

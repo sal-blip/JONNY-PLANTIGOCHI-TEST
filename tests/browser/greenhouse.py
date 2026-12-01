@@ -1,5 +1,6 @@
 """Reach the greenhouse through the studio, furnish a bench, and revisit the saved room."""
 import os
+from parcel_steps import unwrap_to_place
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 from dew_lesson import READ_PLANT, sprout_fixture
@@ -87,10 +88,12 @@ with sync_playwright() as pw:
     taps(page,'Plant studio')
     bounds=door.bounding_box()
     assert 0<bounds['x']<width-bounds['width']-30,bounds
-    taps(page,'Open iSEED','Shop','Maneki-neko · 30 coins','Buy','Enter greenhouse')
+    taps(page,'Open iSEED','Shop','Maneki-neko · 30 coins','Buy')
+    unwrap_to_place(page)
+    taps(page,'Next placement room','Next placement room','Enter greenhouse')
     expect(page.locator('.greenhouse-curtain')).to_be_hidden()
     expect(page.locator('[data-destination]')).to_have_count(40)
-    taps(page,'Place at Lower entrance bench, left, spot 2','Buy for 30 coins')
+    taps(page,'Place at Lower entrance bench, left, spot 2','Place here')
     expect(page.get_by_role('button',name='Maneki-neko · Lower entrance bench, left, spot 2')).to_be_visible()
     page.reload()
     taps(page,'Open garden','Next room','Next room','Enter greenhouse','Maneki-neko · Lower entrance bench, left, spot 2',
