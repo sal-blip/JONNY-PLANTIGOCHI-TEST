@@ -1,7 +1,7 @@
 import React,{memo,useEffect,useRef,useState} from 'react';
 import PlantPixel from './PlantPixel.jsx';
 import {ACTIONS,DAY,HOUR,WEEK,careStatus,condition,earnedAt,growthHolds,growthOrder,
-  healthLabels,isDormant,moodOf,nextMilestone,stageLabel,timeLeft,toyVarietyName} from './game.js';
+  healthLabels,isDormant,moodOf,raisedSpecies,nextMilestone,stageLabel,timeLeft,toyVarietyName} from './game.js';
 import SpecimenPortrait from './SpecimenPortrait.jsx';
 import './PlantigotchiApp.css';
 
@@ -89,12 +89,7 @@ function Collection({plant}){
     for(const tile of list.current.querySelectorAll('.toy-tile'))observer.observe(tile);
     return ()=>observer.disconnect();
   },[]);
-  const grown=new Set();
-  function record(p){grown.add(p.species ?? 'monstera');}
-  for(const p of plant.graduates)if(p.source!=='shop')record(p);
-  for(const p of plant.waitingPlants ?? [])if(p.source!=='shop')record(p);
-  for(const p of plant.book)if(p.stage==='grown')record(p);
-  if(plant.stage==='grown')record(plant);
+  const grown=raisedSpecies(plant);
   const count=growthOrder.filter(s=>grown.has(s)).length;
   return <section className="toy-collection"><h2>Seed collection</h2>
     <p><strong>{count} of {growthOrder.length} raised</strong> · Raise a seed to full growth to reveal its portrait.</p>

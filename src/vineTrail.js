@@ -1,10 +1,11 @@
 // The tip is the first cell. Directions run clockwise from east in LCD coordinates.
 export const VINE_COLS=16, VINE_ROWS=10, VINE_REWARD_AT=5, VINE_STEP_MS=300;
+export const VINE_START_LENGTH=3;
 const dx=[1,0,-1,0], dy=[0,1,0,-1];
 const start=Math.floor(VINE_ROWS/2)*VINE_COLS+Math.floor(VINE_COLS/4);
 
 export function newVine(phase='ready',at=null) {
-  return {name:'vine',phase,body:[start,start-1,start-2],direction:0,turn:0,
+  return {name:'vine',phase,body:Array.from({length:VINE_START_LENGTH},(_,offset)=>start-offset),direction:0,turn:0,
     sun:start+3,count:0,startedAt:at,finishedAt:null};
 }
 

@@ -2,9 +2,22 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import {achievementResponse} from './server/achievementPage.js';
 
 export default defineConfig({
   plugins: [
+    {
+      name:'achievement-pages',
+      configureServer(server){
+        server.middlewares.use(async (req,res,next)=>{
+          const url=new URL(req.url,'http://'+req.headers.host);
+          if(!url.pathname.startsWith('/achievements/'))return next();
+          const response=achievementResponse(req,url);
+          res.writeHead(response.status,Object.fromEntries(response.headers));
+          res.end(await response.text());
+        });
+      },
+    },
     VitePWA({
       injectRegister: false,
       strategies: 'injectManifest',

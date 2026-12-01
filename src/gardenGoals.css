@@ -3,11 +3,11 @@
 .goals-rewards {width:100%;display:flex;align-items:center;gap:.65rem;padding:.75rem;border:0;border-radius:14px;background:#315943;color:#fffbee;text-align:left}
 .goals-rewards span {flex:1}
 .goals-rewards small,.goals-achievements small {display:block;margin-top:.15rem}
-.goals-list,.goals-achievements,.goal-wishes {padding:0;margin:0;list-style:none}
+.goals-list,.goals-achievements {padding:0;margin:0;list-style:none}
 .goals-list > li {display:flex;gap:.6rem;padding:.65rem .2rem;border-bottom:1px solid #39553d30}
 .goals-list svg {width:18px;height:18px;flex:none;margin-top:2px}
 .goals-list div {flex:1}
-.goals-list p,.goal-wishes li {margin:.2rem 0;font-size:.89rem}
+.goals-list p {margin:.2rem 0;font-size:.89rem}
 .goals-list button,.shop-wishlist {min-height:36px;padding:.25rem .6rem;margin-top:.28rem;border:1px solid #48655260;border-radius:10px;background:#f2f3df;color:#284c37;font-weight:600}
 .goals-achievements li {padding:.4rem .2rem}
 .camera-show-prompt {position:absolute;inset:98px 12px auto;z-index:1;padding:8px 12px;border-radius:12px;background:#193426ed;color:#fffbee;font-size:.83rem}
@@ -23,3 +23,40 @@
 .garden-dialog .page-goals .goals-rewards {background:#315943;color:#fffbee;border-radius:14px}
 .garden-dialog .page-goals .goals-rewards:not(:disabled):is(:hover,:focus-visible) {background:#234735;color:#fffbee}
 .garden-dialog .page-goals .goals-list button {border:1px solid #48655260;border-radius:10px;background:#f4f5e9}
+
+.goals-section {
+  padding:.75rem;border:1px solid #3d594744;border-radius:15px;background:#f5f8edc9;
+}
+.garden-goals .goals-section h3 {margin:0 0 .65rem}
+.goals-list,.goals-achievements {display:grid;gap:.5rem}
+.goals-list > .goal-card {
+  position:relative;overflow:hidden;align-items:flex-start;padding:.65rem .65rem .78rem;
+  border:1px solid #61786036;border-radius:10px;background:#fffdf4;
+}
+.goal-card:not(.goal-complete)::after {
+  content:"";position:absolute;inset:auto 0 0;height:3px;pointer-events:none;
+  background:linear-gradient(90deg,#e9949b,#edbe79,#b3cd77,#77c3ac,#88b5dc,#b9a1dc,#e9949b);
+  background-size:200% 100%;opacity:.72;animation:goal-spectrum 12s linear infinite;
+}
+@keyframes goal-spectrum {to {background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce) {.goal-card:not(.goal-complete)::after {animation:none}}
+.goal-card small {display:block;margin-top:.2rem;color:#41624d}
+.goals-list > .goal-complete {background:#e9f1e5;padding-bottom:.65rem}
+.goal-check {color:#316447}
+.goals-achievements > li {padding:0;border:1px solid #536e4b34;border-radius:10px;background:#f6ecd3;color:#4b3c22}
+.goals-achievements > .achievement-earned {
+  background:linear-gradient(135deg,#fff2bf,#e9c66d 65%,#d9a842);
+  border-color:#9c702e;color:#402a13;box-shadow:inset 0 1px 0 #fff6d7;
+}
+.achievement-row {display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:.45rem;padding:.6rem .65rem}
+.achievement-star {fill:#aa6b1c;color:#75460d}
+.garden-dialog .page-goals .achievement-share-key {display:grid;place-items:center;width:44px;height:44px;border-radius:8px;color:#452f17}
+.achievement-share {
+  display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .55rem;padding:0 .65rem .6rem;font-size:.86rem;
+}
+.garden-dialog .page-goals .achievement-share :is(button,a) {
+  color:#432e18;text-decoration:underline;text-underline-offset:.18em;padding:.35rem 0;
+}
+.achievement-share .game-link,.achievement-share p:not(:empty) {width:100%}
+.achievement-share p {margin:0}
+.achievement-share p:empty {display:none}

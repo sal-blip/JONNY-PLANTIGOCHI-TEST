@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
+import {achievementCatalog,achievementImage} from '../src/achievementCatalog.js';
 const assets = {};
 async function collect(dir) {
   for (const item of await fs.readdir(dir, { withFileTypes: true })) {
@@ -18,6 +19,9 @@ const worker=createHash('sha256').update(await fs.readFile('dist/sw.js')).digest
 const {version}=JSON.parse(await fs.readFile('package.json','utf8'));
 await fs.writeFile('dist/game-release.json',JSON.stringify({version,entry,worker}));
 await collect('dist');
+for(const id of Object.keys(achievementCatalog)){
+  if(!Object.hasOwn(assets,achievementImage(id)))throw Error('Missing achievement card for '+id);
+}
 await build({
   entryPoints:['server/index.js'], bundle:true, format:'esm', platform:'browser', target:'es2022', outfile:'dist/server/index.js',
   plugins:[{name:'game-assets',setup(b){

@@ -393,6 +393,16 @@ export function replant(saved, source, now = Date.now()) {
     jar: null, message: 'New roots. Family resemblance?' } : fresh;
 }
 
+export function raisedSpecies(plant){
+  const grown=new Set();
+  function record(p){grown.add(p.species ?? 'monstera');}
+  for(const p of plant.graduates)if(p.source!=='shop')record(p);
+  for(const p of plant.waitingPlants ?? [])if(p.source!=='shop')record(p);
+  for(const p of plant.book)if(p.stage==='grown')record(p);
+  if(plant.stage==='grown')record(plant);
+  return grown;
+}
+
 function seedOffers(residents, lastSpecies) {
   const raised = residents.filter(item => item.source !== 'shop');
   const lastRaised = new Map(raised.map((item,index) => [item.species,index]));

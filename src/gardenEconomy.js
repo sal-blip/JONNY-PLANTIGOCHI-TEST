@@ -1,3 +1,4 @@
+import {VINE_FULL_BOARD} from './achievementCatalog.js';
 import {canPlaceAt,isOpenView,gardenViews,viewForSlot,placesFor,slotFor} from './gardenLayout.js';
 import {backupLimit,validPhoto} from './gardenScenes.js';
 import {validOriginalId} from './frameUpload.js';
@@ -163,7 +164,7 @@ export function setWishlistPlant(plant,sku,saved){
 }
 
 export function recordVineBest(plant,score){
-  if(!Number.isInteger(score) || score<1 || score>157 || score<=(lifeOf(plant).vineBest ?? 0))return plant;
+  if(!Number.isInteger(score) || score<1 || score>VINE_FULL_BOARD || score<=(lifeOf(plant).vineBest ?? 0))return plant;
   return update(plant,{vineBest:score});
 }
 
@@ -216,7 +217,8 @@ export function validGardenLife(plant) {
     g.tokenBook.spent>g.tokenBook.bought))return false;
   if(g.visit?.tokenPrize!==undefined && (!g.visit.spin || !g.tokenBook?.spent || !validPrize(g.visit.tokenPrize)))return false;
   if(g.visit?.tokenCoins!==undefined && (!g.visit.tokenPrize || !integer(g.visit.tokenCoins)))return false;
-  if(g.vineBest!==undefined && (!integer(g.vineBest) || g.vineBest>157))return false;
+  if(g.firstPotPlaced!==undefined && typeof g.firstPotPlaced!=='boolean')return false;
+  if(g.vineBest!==undefined && (!integer(g.vineBest) || g.vineBest>VINE_FULL_BOARD))return false;
   if(g.wishlist!==undefined && (!Array.isArray(g.wishlist) || !unique(g.wishlist) || !g.wishlist.every(wishlistPlant)))return false;
   if(g.growthDays!==undefined && !integer(g.growthDays))return false;
   if(![g.items,g.events,g.plants,g.notes].every(list=>Array.isArray(list) && list.every(i=>i && validId(i.id)) && unique(list)))return false;
@@ -285,7 +287,7 @@ export function placeItem(plant,{id,sku,from,buy,slot,expected},time) {
   if(buy && plant.tutorial)plant={...plant,tutorial:{...plant.tutorial,step:'return'}};
   const otherSlot=buy?null:existing.slot;
   const items=g.items.filter(i=>i.id!==id).map(i=>i.slot===slot?{...i,slot:otherSlot}:i);
-  return update(plant,{balance,items:[...items,{...existing,id,sku,slot}]});
+  return update(plant,{balance,items:[...items,{...existing,id,sku,slot}],...(product.kind==='pot' && {firstPotPlaced:true})});
 }
 export function itemsFromClosingRooms(before,graduates,from) {
   const remaining=gardenViews(graduates);
@@ -309,7 +311,7 @@ export function relocateFurnishings(before,after,from,to,repot=false) {
 }
 export function storeItem(plant,id,from) {
   const g=lifeOf(plant),item=g.items.find(i=>i.id===id && i.slot!==null && i.slot===from);
-  return item?update(plant,{items:g.items.map(i=>i===item?{...i,slot:null}:i)}):plant;
+  return item?update(plant,{items:g.items.map(i=>i===item?{...i,slot:null}:i),...(catalog[item.sku].kind==='pot' && {firstPotPlaced:true})}):plant;
 }
 const validFramePhoto=photo=>validPhoto(photo) && (photo.originalId===undefined || validOriginalId(photo.originalId));
 export const framePhotoIdentity=photo=>photo?.originalId ?? photo?.src;
