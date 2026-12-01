@@ -2,6 +2,10 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.84 · Revised slot reel sound
+
+SLOTS EXTENDED 2 plays once per animated spin. Mobile Chromium checked free and token spins, prize cues and the installed update from 0.1.83. All 213 unit tests passed. Game commit `8dd6ec1` shipped in Sites version 144 from `1b9b662f2282bc9a3bd14a306c4cc07bdf3c7cd9` in deployment `appgdep_6b0f184259d08191b48ef0b9035ae60d`. The live MP3 matched the upload byte for byte. [Audio walkthrough](../../tests/browser/slot_sounds.py)
+
 ## Plantigochi 0.1.83 · Single-play slot sound
 
 Each animated spin starts the uploaded SLOTS EXTENDED MP3 once. Mobile Chromium checked decoded playback on a free and a token spin, the three prize cues and the installed update from 0.1.82. All 213 unit tests passed. Game commit `dc8ce61` shipped in Sites version 143 from `d47f5186766ed38b32ccf88e38f923764fdd3e8e` in deployment `appgdep_6b0f161348848191a80f4ddfaac71474`. The live MP3 matched the upload byte for byte. [Audio walkthrough](../../tests/browser/slot_sounds.py)
