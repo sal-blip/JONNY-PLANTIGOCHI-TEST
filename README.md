@@ -41,6 +41,8 @@ Tap a garden object to inspect it. If a plant occupies a purchased pot, choose w
 - **Pot only** lets you move, swap or store the container. The plant stays in its spot.
 - **Plant + pot** moves both together. Choose a pulsing placement circle and confirm. Rearranging the room is free.
 
+After the first garden tour, swipe right from the living room or tap the left chevrons to reveal the front entryway. Tap the oak door to open it onto the wooded path, then tap it again to close it.
+
 Placed plants in the garden, Plant Studio and greenhouse need a drink every 24 hours. A small blue drop appears beside a thirsty plant. Tap the plant or its pot to see the water reservoir on the left, then tap **Water plant** to refill it. The reservoir follows the plant when you move or repot it. Placed plants can stay dry without dying.
 
 ## Shop and use iSEED

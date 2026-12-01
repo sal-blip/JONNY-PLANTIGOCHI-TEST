@@ -185,6 +185,6 @@ A small blue drop floats beside each thirsty pot during normal room navigation. 
 
 ### Front entryway
 
-The front entryway art is in review. In the candidate build, swipe right from the living room or tap the left chevrons. The 248-pixel extension shares the room's floor and ceiling boards. Its angled wall carries a hinged oak door with leaf-shaped glass and a low brass mail flap. The rear console and warm pendant use the current room lighting. Tap the door to swing it inward and reveal a wooded path. Reduced motion switches the door directly between its two poses.
+Swipe right from the living room or tap the left chevrons after the first garden tour. The 248-pixel extension shares the room's floor and ceiling boards. Its angled wall carries a hinged oak door with leaf-shaped glass and a low brass mail flap. The rear console and warm pendant use the current room lighting. Tap the door to swing it inward and reveal a wooded path. Reduced motion switches the door directly between its two poses.
 
 The entryway adds a camera stop. Living room and studio IDs, garden placements, camera room choices and first-tour steps still use the original room indices. Placement navigation takes the player back to the living room if started in the entryway. The door's open state lasts for the session. [First art pass](research/front-entryway/first-pass.png) · [Entryway renderer](../../src/frontEntryArt.js) · [Interaction walkthrough](../../tests/browser/front_entry.py) · [Deferred deliveries and mail](../plantigochi-roadmap.md#deferred-phase-1-follow-ups)
