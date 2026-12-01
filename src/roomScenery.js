@@ -1,4 +1,5 @@
 import {drawGlasshouse,drawShoji} from './greenhouseArt.js';
+import {frontEntryWidth,paintEntryWall,paintOakDoor} from './frontEntryArt.js';
 import {GREENHOUSE} from './greenhouseLayout.js';
 import {placesFor} from './gardenLayout.js';
 export {placesFor} from './gardenLayout.js';
@@ -228,6 +229,41 @@ export function drawStudioPassage(canvas,light,above,opening=0,greenhouseView=nu
   paintPlanes(ctx,0,light,above,canvas.height-BASE_HEIGHT-above);
   structure(ctx,b,light.day,light.warmth,light.hour,0);
   drawShoji(ctx,b,opening,greenhouseView);
+  ctx.restore();
+}
+
+export function drawFrontEntry(canvas,light,above){
+  const ctx=canvas.getContext('2d'),b=tools(ctx,palette(light.day,light.warmth));
+  ctx.save();ctx.translate(frontEntryWidth,above);
+  paintPlanes(ctx,-frontEntryWidth,light,above,canvas.height-BASE_HEIGHT-above);
+  structure(ctx,b,light.day,light.warmth,light.hour,-frontEntryWidth);
+  ctx.translate(-frontEntryWidth,0);
+  for(let i=0;i<90;i++){
+    b.r(122+hash(i*3)%126,35+hash(i*7+3)%131,1+hash(i+7)%3,1,i%4===0?'#eee1c2':'#e2d2af');
+  }
+  paintEntryWall(ctx,b,light);
+  ctx.restore();
+}
+
+const entryViews=new WeakMap();
+export function drawFrontDoor(canvas,light,above,opening){
+  const ctx=canvas.getContext('2d'),b=tools(ctx,palette(light.day,light.warmth));
+  let woods;
+  if(opening>0){
+    const cached=entryViews.get(canvas);
+    if(cached?.hour===light.hour)woods=cached.woods;
+    else {
+      woods=makeBuffer(ctx,BASE_WIDTH,228);
+      if(woods){
+        const outdoor=woods.getContext('2d');
+        outdoor.translate(0,48);paintGreenhouseView(outdoor,light,48,0);
+        entryViews.set(canvas,{hour:light.hour,woods});
+      }
+    }
+  }
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.save();ctx.translate(0,above);
+  paintOakDoor(ctx,b,opening,woods);
   ctx.restore();
 }
 

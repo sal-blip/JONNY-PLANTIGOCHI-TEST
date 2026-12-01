@@ -172,7 +172,7 @@ def play(browser, source, screenshots=None):
             if screenshots:
                 screenshots.mkdir(exist_ok=True, parents=True)
                 page.screenshot(path=screenshots / f"garden-hud-{width}x{height}.png")
-            expect(button(page, "Previous room")).to_be_hidden()
+            expect(button(page, "Previous room")).to_be_visible()
             if width == 393:
                 page.emulate_media(reduced_motion="no-preference")
                 room = page.locator(".room-picture")
@@ -207,12 +207,12 @@ def play(browser, source, screenshots=None):
                   .every(cue => [...cue.querySelectorAll('path')].every(path =>
                     path.getAnimations().some(a => a.startTime === 0)))""", timeout=5000)
                 taps(page, "Previous room")
-                expect(button(page, "Previous room")).to_be_hidden()
+                centered(start)
                 page.emulate_media(reduced_motion="reduce")
             taps(page, "Next room", "Next room")
             expect(button(page, "Next room")).to_be_hidden()
             taps(page, "Previous room", "Previous room")
-            expect(button(page, "Previous room")).to_be_hidden()
+            expect(button(page, "Previous room")).to_be_visible()
             taps(page, "Return to Plantigochi")
             surface(page, "toy")
         for where in ("toy", "garden"):

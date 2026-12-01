@@ -18,15 +18,19 @@ import {drawRoom,placesFor,ROOM_WIDTH,ROOM_HEIGHT,roomLight,roomCeilingHeight} f
 import {drawPottedPlant} from './roomPlant.js';
 import {allGardenViews,GREENHOUSE,gardenViews,slotFor,viewForSlot,speciesName,viewName} from './gardenLayout.js';
 import RoomView from './RoomView.jsx';
+import FrontEntry from './FrontEntry.jsx';
+import {frontDoorTarget,frontEntryWidth} from './frontEntryArt.js';
 
 import {drawStudioPassage} from './roomScenery.js';
 import {studioPassageWidth} from './greenhouseArt.js';
 
 const passage=studioPassageWidth/ROOM_WIDTH;
+const entryWidth=frontEntryWidth/ROOM_WIDTH;
+const entryway='front-entryway';
 const doorway='studio-doorway';
-const roomOf=stop=>stop===doorway?1:stop;
-const frameStart=room=>room>=2?room+passage:room;
-const stopName=stop=>stop===doorway?'Greenhouse entrance':viewName(stop);
+const roomOf=stop=>stop===doorway?1:stop===entryway?0:stop;
+const frameStart=room=>entryWidth+room+(room>=2?passage:0);
+const stopName=stop=>stop===doorway?'Greenhouse entrance':stop===entryway?'Front entryway':viewName(stop);
 const restingZoom=1.08;
 const focusZoom=1.32,assetZoom=2.8;
 const clamp=(v,max)=>Math.min(max,Math.max(0,v));
@@ -50,6 +54,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
   playingRecordId,onSelectRecord,onOverlayChange,globalMenuOpen,onPlacementCancel,onPlacementDone,gardenTour,onRoomVisit},ref) {
   const graduates=plant.graduates;
   const [inGreenhouse,setInGreenhouse]=useState(false);
+  const [frontOpen,setFrontOpen]=useState(false),[frontVisible,setFrontVisible]=useState(false);
   const curtain=useRef(null),crossing=useRef(false);
   const count=inGreenhouse?1:gardenViews(graduates);
   const stops=useMemo(()=>{
@@ -76,7 +81,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
   const [dropOver,setDropOver]=useState(null);
   const gesture=useRef(null),ignoreClick=useRef(false),edge=useRef(null),catTimer=useRef(null);
   const stage=useRef(null),roomReturn=useRef(null),ghostCanvas=useRef(null);
-  const camera=useRef(null),cameraCenter=useRef(page+.5),pendingArrival=useRef(null);
+  const camera=useRef(null),cameraCenter=useRef(frameStart(0)+.5),pendingArrival=useRef(null);
   const [detailScale,setDetailScale]=useState(0);
   const [focusCrops,setFocusCrops]=useState(null);
   const [worldHeight,setWorldHeight]=useState(ROOM_HEIGHT);
@@ -94,6 +99,9 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     return {slot:dropOver,plant:inHand,pot:carry.repot?null:sourcePot};
   },[Boolean(ghost),inHand,dropOver,collection,carry?.repot,sourcePot,plant]);
   const placing=Boolean(inHand) || picking || Boolean(shopMove);
+  const canVisitEntry=!inGreenhouse && !gardenTour && !placing && !plant.tutorial;
+  const entryNavigation=useRef(canVisitEntry);
+  entryNavigation.current=canVisitEntry;
   canFocus.current=active && !globalMenuOpen && !panel;
   const sceneItems=useMemo(()=>{
     if(!active || !shopMove || !preview || catalog[shopMove.sku].kind==='plant')return items;
@@ -141,15 +149,21 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
 
   function roomAt(position){
     if(inGreenhouse)return 0;
-    if(position>=2 && position<2+passage)return 1;
-    const logical=position>=2+passage?position-passage:position;
+    const fromLiving=position-entryWidth;
+    if(fromLiving>=2 && fromLiving<2+passage)return 1;
+    const logical=fromLiving>=2+passage?fromLiving-passage:fromLiving;
     return clamp(Math.floor(logical),count-1);
   }
   function neighbors(left){
+    const availableStops=entryNavigation.current?[entryway,...stops]:stops;
     return {
-      previous:stops.findLast(stop=>roomLeft(stop)<left-2)??null,
-      next:stops.find(stop=>roomLeft(stop)>left+2)??null
+      previous:availableStops.findLast(stop=>roomLeft(stop)<left-2)??null,
+      next:availableStops.find(stop=>roomLeft(stop)>left+2)??null
     };
+  }
+  function panLeft(left){
+    const min=inGreenhouse || entryNavigation.current?0:entryWidth*camera.current;
+    return Math.max(min,left);
   }
   function readCamera(){
     const el=stage.current,frame=camera.current;
@@ -159,6 +173,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     setVisible(old=>old[0]===first && old[1]===last?old:[first,last]);
     const center=el.scrollLeft+el.clientWidth/2;
     const nearest=roomAt(center/frame);
+    setFrontVisible(!inGreenhouse && el.scrollLeft<(frontDoorTarget.right-30)*frame/ROOM_WIDTH);
     if(el.scrollWidth>el.clientWidth)setRoom(nearest);
     const {previous:back,next:forward}=neighbors(el.scrollLeft);
     const arrival=pendingArrival.current;
@@ -183,7 +198,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
       // Limit each detailed layer on very tall screens as well as high-DPI phones.
       const budget=Math.floor(Math.min(4096/height,Math.sqrt(4000000/(ROOM_WIDTH*height))));
       setDetailScale(Math.max(1,Math.min(3,budget)));
-      el.scrollLeft=center*frame-el.clientWidth/2;
+      el.scrollLeft=panLeft(center*frame-el.clientWidth/2);
       el.scrollTop=Math.max(0,(el.scrollHeight-el.clientHeight)/2);
       cameraCenter.current=(el.scrollLeft+el.clientWidth/2)/frame;
       readCamera();
@@ -193,6 +208,15 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     window.addEventListener('resize',size);
     return ()=>{observer.disconnect();window.removeEventListener('resize',size);};
   },[count,inGreenhouse]);
+  useLayoutEffect(()=>{
+    const el=stage.current;
+    const left=panLeft(el.scrollLeft);
+    if(Math.abs(left-el.scrollLeft)>1){
+      el.scrollLeft=left;
+      cameraCenter.current=(el.scrollLeft+el.clientWidth/2)/camera.current;
+    }
+    readCamera();
+  },[canVisitEntry]);
   useEffect(()=>{
     const surface=stage.current;
     function consumeRoomDrag(event){
@@ -299,12 +323,13 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     observer.observe(el);observer.observe(target);
     return ()=>{observer.disconnect();relax();};
   },[panel,active,globalMenuOpen,itemId,worldHeight]);
-  function roomLeft(n){
+  function roomLeft(n,greenhouse=inGreenhouse){
     const el=stage.current;
     const frame=camera.current;
-    if(n===doorway)return clamp((2+passage)*frame-el.clientWidth,el.scrollWidth-el.clientWidth);
+    if(greenhouse || n===entryway)return 0;
+    if(n===doorway)return clamp((frameStart(1)+1+passage)*frame-el.clientWidth,el.scrollWidth-el.clientWidth);
     let left=(frameStart(n)+.5)*frame-el.clientWidth/2;
-    if(n===1)left=Math.min(left,2*frame-el.clientWidth);
+    if(n===1)left=Math.min(left,(frameStart(1)+1)*frame-el.clientWidth);
     return clamp(left,el.scrollWidth-el.clientWidth);
   }
   function travel(n,instant=false){
@@ -328,11 +353,11 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     relax();setCat(false);setSlot(null);setPreview(null);setDropOver(null);setNotice('');
     const frame=entering?0:view;
     pendingArrival.current=null;
-    cameraCenter.current=frameStart(roomOf(frame))+.5;
+    cameraCenter.current=entering?.5:frameStart(roomOf(frame))+.5;
     flushSync(()=>{setRoom(roomOf(frame));setInGreenhouse(entering);});
     if(!entering){
       const el=stage.current;
-      el.scrollLeft=roomLeft(view);
+      el.scrollLeft=roomLeft(view,false);
       cameraCenter.current=(el.scrollLeft+el.clientWidth/2)/camera.current;
     }
   }
@@ -637,13 +662,13 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
       if(g.edge!==direction){
         clearEdge();g.edge=direction;
         if(direction)edge.current=setInterval(()=>{
-          stage.current.scrollLeft+=direction*11;
+          stage.current.scrollLeft=panLeft(stage.current.scrollLeft+direction*11);
           setDropOver(hit(g.lastX,g.lastY));
         },20);
       }
     }else if(g.mode==='pan'){
       g.lastMotion=e.timeStamp;
-      stage.current.scrollLeft=g.left-dx;
+      stage.current.scrollLeft=panLeft(g.left-dx);
     }
     else if(stage.current.scrollHeight>stage.current.clientHeight+1)stage.current.scrollTop=g.top-dy;
   }
@@ -679,9 +704,9 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
         const {previous,next}=neighbors(g.left);
         const destination=dx<0?next:previous;
         if(destination!==null)travel(destination);
-        else el.scrollLeft=g.left-dx;
+        else el.scrollLeft=panLeft(g.left-dx);
       }else{
-        el.scrollLeft=g.left-dx;
+        el.scrollLeft=panLeft(g.left-dx);
         if(!placing)onRoomVisit?.(roomAt((el.scrollLeft+el.clientWidth/2)/camera.current));
       }
     }else if(g.mode==='plant'){
@@ -751,12 +776,14 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
       onClickCapture={e=>{
         const target=e.target.closest('button');
         if(target)roomOpener.current=target;
-        if(!target || target.hasAttribute('data-greenhouse-door') || placing || panel || target.getAttribute('aria-haspopup')==='dialog' || target?.hasAttribute('data-occupied'))return;
+        if(!target || target.matches('[data-greenhouse-door],[data-front-door]') || placing || panel || target.getAttribute('aria-haspopup')==='dialog' || target.hasAttribute('data-occupied'))return;
         if(e.detail===0 && target){const r=target.getBoundingClientRect();inspect(r.left+r.width/2,r.top+r.height/2);}
         else inspect(e.clientX,e.clientY);
       }}>
-      <div className="room-strip" style={{'--rooms':inGreenhouse?1:count+passage}}>
-        {Object.keys(potted).map(k=><RoomView stage={stage} key={inGreenhouse?GREENHOUSE:k} frameIndex={frameStart(+k)} index={inGreenhouse?GREENHOUSE:+k} onDoor={guidingPot?null:passDoor} onScreen={detailScale>0 && +k>=visible[0] && +k<=visible[1]} running={active && !gardenTour} ambient={backdropVisible || guidingPot || Boolean(gardenTour)} worldHeight={worldHeight} detailScale={detailScale} crop={focusCrops?.[k]} plants={potted[k]} hour={hour} now={now}
+      <div className="room-strip" style={{'--rooms':inGreenhouse?1:count+passage+entryWidth}}>
+        {!inGreenhouse && <FrontEntry worldHeight={worldHeight} hour={hour} visible={frontVisible} open={frontOpen}
+          active={frontVisible && canVisitEntry && available && !panel && !busy} toggle={()=>setFrontOpen(open=>!open)}/>}
+        {Object.keys(potted).map(k=><RoomView stage={stage} key={inGreenhouse?GREENHOUSE:k} frameIndex={inGreenhouse?0:frameStart(+k)} index={inGreenhouse?GREENHOUSE:+k} onDoor={guidingPot?null:passDoor} onScreen={detailScale>0 && +k>=visible[0] && +k<=visible[1]} running={active && !gardenTour} ambient={backdropVisible || guidingPot || Boolean(gardenTour)} worldHeight={worldHeight} detailScale={detailScale} crop={focusCrops?.[k]} plants={potted[k]} hour={hour} now={now}
           garden={plant} playingItemId={playingRecordId} shopItems={sceneItems} shopMove={shopMove} inspectItem={inspectItem} panelOpen={Boolean(panel || globalMenuOpen)} openKeepsake={openKeepsake} jarProgress={jarProgress} leafCount={plant.book.length} placing={placing} busy={busy} carry={carry} hoverPlacement={hoverPlacement} dragging={Boolean(ghost)} selected={dropOver??slot} choose={choose} cat={cat?.index===+k?cat:null} petCat={onCat}/>)}
       </div>
     </div></div>

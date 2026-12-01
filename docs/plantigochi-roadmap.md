@@ -45,6 +45,7 @@ Mobile Chromium checks covered picking up and dragging plants, placing them acro
 ## Deferred Phase 1 follow-ups
 
 - **Labeled garden postcards.** Let players add the displayed plant's cultivar name to a postcard before sharing it.
+- **Front-door deliveries and story mail.** A later shop purchase could queue a labeled plant box on the porch. Opening the oak door reveals the parcel, and collecting it sends the plant into the existing inventory or placement flow. Plan the order, payment and claim together so reloading or opening the door twice cannot duplicate the plant. The lower mail slot can receive occasional notes from in-game characters. Record each letter as delivered and read, and keep it available to reread. These uses are deferred. [Front entryway art and layout](development/interface-and-art.md#front-entryway)
 
 ### Optional garden activities
 

@@ -15,6 +15,11 @@
 .room-picture::-webkit-scrollbar{display:none}
 .room-strip{position:relative;width:calc(var(--rooms) * var(--room-width));height:var(--room-height)}
 .room-frame{position:absolute;inset-block:0;width:var(--room-width)}
+.front-entry{position:absolute;inset-block:0;left:0}
+.front-entry canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
+.front-door-target{position:absolute;border:0;border-radius:4px;padding:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.front-door-target:focus-visible{outline:2px solid #fff4ce;outline-offset:2px}
+.front-door-target:disabled{pointer-events:none}
 .studio-passage{position:absolute;inset-block:0;left:100%;overflow:hidden}
 .room-depth,.room-actors{position:absolute;inset:0;pointer-events:none}
 .room-interior{position:absolute;inset-inline:0}
