@@ -48,11 +48,11 @@ with sync_playwright() as pw:
         for label in (['Spin for free','Spin for 1 token'] if draw==0 else ['Spin for free']):
             taps(page,label)
             expect(page.get_by_role('heading',name='You won',exact=False)).to_be_visible(timeout=10000)
-            expected.extend([{'name':'slots-extended.mp3','loop':False},{'name':win+'.mp3','loop':False}])
+            expected.extend([{'name':'slots-extended-2.mp3','loop':False},{'name':win+'.mp3','loop':False}])
             page.wait_for_function('count=>spinAudio.length>=count',arg=len(expected))
             assert page.evaluate('spinAudio')==expected
             if draw==0:taps(page,'Back to rewards')
-        assert paths==['slots-extended.mp3',win+'.mp3'],paths
+        assert paths==['slots-extended-2.mp3',win+'.mp3'],paths
         print('Verified one reel cue per spin and',win,flush=True)
         ctx.close()
     browser.close()

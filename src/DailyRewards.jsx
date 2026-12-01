@@ -69,7 +69,7 @@ export default function DailyRewards({plant,playSample,commit,close,finishTour,v
   },[spinning]);
   useEffect(()=>{
     if(spinning && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-      return playSample('slots-extended');
+      return playSample('slots-extended-2');
     if(spinScene==='prize' && prize){
       const sound=prize.sku?'collector-win':prize.id==='growth'?'growth-win':'coin-win';
       return playSample(sound);
