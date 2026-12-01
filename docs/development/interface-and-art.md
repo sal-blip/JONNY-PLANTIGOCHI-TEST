@@ -170,3 +170,9 @@ Back-wall occupants use the studio windowsill scale (0.80×). Each side tier use
 [First-pass studio entrance and greenhouse views at phone size](research/greenhouse-pass-01/phone-views.png)
 
 [Woodland and revised benches by day and night](research/greenhouse-pass-02/woodland.png) · [Same Snake Plant and pot on six surfaces](research/greenhouse-pass-02/scale.png). The scale labels refer to scene coordinates. The indoor panorama uses a slightly closer resting camera than the fitted greenhouse on a portrait phone.
+
+### iSEED and garden controls
+
+The iSEED menu and Rewards live on the sliding handset throughout a raise or lower. The garden controls follow the same passage position for their opacity. Each surface becomes interactive when the passage settles. Reduced motion switches surfaces immediately. [Passage](../../src/useHandsetPassage.js) · [HUD walkthrough](../../tests/browser/garden_hud.py)
+
+In Garden Shop, the Wishlist tab sits beside My items. Each listing has its own heart toggle so saving an item leaves the preview closed. The wallet reads earlier plant wishes and stores all item types together on the first edit. [Shop](../../src/GardenShop.jsx) · [Shop and goals walkthrough](../../tests/browser/retention.py)

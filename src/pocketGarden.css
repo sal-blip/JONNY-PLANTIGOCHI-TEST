@@ -106,7 +106,12 @@
 }
 
 .garden[data-surface] .garden-room-layer .room-controls {
-  opacity: calc(1 - var(--toy-visibility, 0));
+  opacity: calc((1 - var(--toy-visibility, 0)) * var(--phone-offset, 100%));
+}
+
+/* Visibility keeps an opacity-zero starting pose available for the return trip. */
+.garden[data-surface="phone"]:not([data-transitioning]) :is(.garden-corners,.room-controls) {
+  visibility:hidden;
 }
 
 .garden[data-toy-background="garden"]:not([data-toy-photo-preview]) .standalone-toy-layer .pocket-floor::before {

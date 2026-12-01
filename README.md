@@ -47,7 +47,7 @@ Tap the phone icon in the garden. The seed-shaped Home button returns to the iSE
 
 | App | What you can do |
 | --- | --- |
-| **Shop** | Buy pots, photo frames, decorations or fully grown plants with Garden Coins. **Compare garden sizes** shows each item beside a terracotta pot at windowsill depth. Tap an item for a closer look. Back returns to browsing. Buy lets you choose a spot, and confirming placement spends the coins. |
+| **Shop** | Buy pots, photo frames, decorations or fully grown plants with Garden Coins. **Compare garden sizes** shows each item beside a terracotta pot at windowsill depth. Tap an item for a closer look, or tap its heart to save it in the **Wishlist** tab beside **My items**. Back returns to browsing. Buy lets you choose a spot, and confirming placement spends the coins. |
 | **Plantigotchi** | See your current plant’s growth and care readings, read the toy guide, and browse all 32 named silhouettes. Each species you raise to maturity reveals its full-color portrait. |
 | **Inventory** | Find a mature plant awaiting placement, place stored items, or manage items already in the room. |
 | **Journal** | Read your pocket plant’s milestones, write notes, and track observations, watering, feeding and repotting for your real plants. |

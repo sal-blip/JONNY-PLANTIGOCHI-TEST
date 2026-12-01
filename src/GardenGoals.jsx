@@ -1,6 +1,6 @@
 import React,{useState} from 'react';
 import {ArrowRight,CalendarDays,Camera,Check,Heart,Leaf,Share2,Star,Trophy} from 'lucide-react';
-import {catalog,lifeOf,windowsillShow} from './gardenEconomy.js';
+import {catalog,lifeOf,shopWishlist,windowsillShow} from './gardenEconomy.js';
 import {growthOrder,raisedSpecies} from './game.js';
 import {achievementCatalog,achievementImage,achievementPath,vineTargets} from './achievementCatalog.js';
 import GameLink,{gameLink} from './GameLink.jsx';
@@ -50,8 +50,9 @@ export default function GardenGoals({plant,now,pendingRewards,onRewards,onShop,o
   const nextTarget=vineTargets.find(target=>target>best);
   const completedTarget=vineTargets.findLast(target=>target<=best);
   const placedPot=wallet.firstPotPlaced || wallet.items.some(item=>catalog[item.sku]?.kind==='pot' && item.slot!==null);
-  const wishlist=wallet.wishlist ?? [];
+  const wishlist=shopWishlist(plant);
   const owned=new Set([...plant.graduates,...(plant.waitingPlants ?? [])].filter(item=>item.source==='shop').map(item=>item.species));
+  for(const item of wallet.items)owned.add(item.sku);
   const openWishes=wishlist.filter(sku=>!owned.has(sku));
   const fulfilledWishes=wishlist.filter(sku=>owned.has(sku));
   const hasCompleted=placedPot || latestEntry || completedTarget || fulfilledWishes.length>0;
@@ -76,7 +77,7 @@ export default function GardenGoals({plant,now,pendingRewards,onRewards,onShop,o
         {activeShow && <GoalCard title="Weekly Windowsill Show" detail={show.title+' · '+show.hint} icon={Camera} action="Open camera" onAction={()=>onShow(show)}/>}
         {nextTarget!==undefined && <GoalCard title="Vine Trail" icon={Trophy} action="Play Vine Trail" disabled={plant.deadAt!==null} onAction={onVine}
           detail={<>{achievementCatalog['vine-'+nextTarget].detail}{best>0 && <small>Personal best · {best} {best===1?'sun':'suns'}</small>}</>}/>}
-        {!wishlist.length && <GoalCard title="Shop wishlist" detail="Save a plant from its shop preview to start saving up for it." icon={Heart} action="Browse plants" onAction={onShop}/>}
+        {!wishlist.length && <GoalCard title="Shop wishlist" detail="Tap a heart in the shop to save something you’d like." icon={Heart} action="Browse plants" onAction={onShop}/>}
         {openWishes.map(sku=><GoalCard key={sku} title={catalog[sku].name} icon={Heart} action="Browse plants" onAction={onShop}
           detail={wallet.balance>=catalog[sku].price?'Ready to buy':(catalog[sku].price-wallet.balance)+' coins to go'}/>)}
       </ul>
@@ -105,7 +106,7 @@ export default function GardenGoals({plant,now,pendingRewards,onRewards,onShop,o
         {placedPot && <GoalCard title="Set out a pot" detail="Placed your first garden pot." icon={Leaf} done/>}
         {latestEntry && <GoalCard title="Weekly Windowsill Show" detail={latestEntry.text} icon={Camera} done/>}
         {completedTarget && <GoalCard title={achievementCatalog['vine-'+completedTarget].title} detail={'Personal best · '+best+' suns'} icon={Trophy} done/>}
-        {fulfilledWishes.map(sku=><GoalCard key={sku} title={catalog[sku].name} detail="Wishlist plant acquired." icon={Heart} done/>)}
+        {fulfilledWishes.map(sku=><GoalCard key={sku} title={catalog[sku].name} detail="Wishlist item acquired." icon={Heart} done/>)}
       </ul>
     </section>}
   </div>;

@@ -107,7 +107,7 @@
 }
 @media(max-width:350px){
   .iseed-contents {padding:9px}
-  .iseed-contents .shop-list>button {grid-template-columns:60px 1fr auto;gap:5px}
+  .iseed-contents :is(.shop-list>button,.shop-row-details) {grid-template-columns:60px minmax(0,1fr) auto;gap:5px}
   .iseed-contents .shop-specimen:not(.large) canvas {width:60px;height:auto}
   .iseed-small-time {display:none}
 }
@@ -119,11 +119,13 @@
   color:#223f32;box-shadow:inset 0 -3px #55795e;
 }
 .iseed-contents .shop-list {border-block-start:1px solid #a9bca0}
-.iseed-contents .shop-list>button {
+.iseed-contents :is(.shop-list>button,.shop-row-details) {
   appearance:none;border:0;border-radius:0;border-bottom:1px solid #b4c5ab;
   padding:4px 2px;background:transparent;box-shadow:none;color:#263e31;
 }
-.iseed-contents .shop-list>button:enabled:is(:focus-visible,:active) {background:#d2e2c6}
+.iseed-contents :is(.shop-list>button,.shop-row-details):enabled:is(:focus-visible,:active) {background:#d2e2c6}
+.iseed-contents .shop-row {border-color:#b4c5ab}
+.iseed-contents .shop-row .shop-row-details {border-bottom:0}
 .iseed-contents .journal-controls button,.iseed-contents .journal-actions button,.iseed-contents .journal-add {
   appearance:none;border:0;background:transparent;border-radius:0;
 }

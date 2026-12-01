@@ -46,7 +46,7 @@ function firstVacantRoom(plant){
   return 0;
 }
 
-const Collector=forwardRef(function Collector({active,backdropVisible=false,recordActive=active,musicVolume,plant,commit,now,wallNow=now,plantClock=Date.now,move,relocate,raisePhone,returnToToy,purr,
+const Collector=forwardRef(function Collector({active,showControls=active,backdropVisible=false,recordActive=active,musicVolume,plant,commit,now,wallNow=now,plantClock=Date.now,move,relocate,raisePhone,returnToToy,purr,
   playingRecordId,onSelectRecord,onOverlayChange,globalMenuOpen,onPlacementCancel,onPlacementDone,gardenTour,onRoomVisit},ref) {
   const graduates=plant.graduates;
   const [inGreenhouse,setInGreenhouse]=useState(false);
@@ -751,7 +751,7 @@ const Collector=forwardRef(function Collector({active,backdropVisible=false,reco
       </div>
     </div></div>
     <div className="greenhouse-curtain" ref={curtain} hidden aria-hidden="true"/>
-    <div className="room-controls" hidden={(!available && !guidingPot) || Boolean(panel)}>
+    <div className="room-controls" hidden={(!showControls && !guidingPot) || Boolean(panel || globalMenuOpen)}>
       {inGreenhouse && <button type="button" className="greenhouse-exit" data-leave-greenhouse="" disabled={busy}
         onClick={passDoor}><ChevronLeft aria-hidden="true"/>Plant studio</button>}
       {placing

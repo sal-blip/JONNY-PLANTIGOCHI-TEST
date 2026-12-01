@@ -153,14 +153,21 @@ export function milestone(plant,key,text,time,subject=plant.id) {
   return update(plant,{events:[...life.events,{id,text,time,subject}]});
 }
 
-function wishlistPlant(sku){
-  return typeof sku==='string' && Object.hasOwn(catalog,sku) && catalog[sku].kind==='plant' && !catalog[sku].retired;
+function activeShopSku(sku){
+  return typeof sku==='string' && Object.hasOwn(catalog,sku) && !catalog[sku].retired;
 }
-export function setWishlistPlant(plant,sku,saved){
-  if(plant.tutorial || !wishlistPlant(sku))return plant;
-  const wishlist=lifeOf(plant).wishlist ?? [];
+export function shopWishlist(plant){
+  const wallet=lifeOf(plant);
+  return wallet.wishlistItems ?? wallet.wishlist ?? [];
+}
+export function setWishlistItem(plant,sku,saved){
+  if(plant.tutorial || !activeShopSku(sku))return plant;
+  const wishlist=shopWishlist(plant);
   if(wishlist.includes(sku)===saved)return plant;
-  return update(plant,{wishlist:saved?[...wishlist,sku]:wishlist.filter(item=>item!==sku)});
+  // Older builds can still read and update the wallet when the list has several items.
+  const wallet={...lifeOf(plant),wishlistItems:saved?[...wishlist,sku]:wishlist.filter(item=>item!==sku)};
+  delete wallet.wishlist;
+  return {...plant,gardenLife:wallet};
 }
 
 export function recordVineBest(plant,score){
@@ -192,6 +199,8 @@ const validId = s=>typeof s==='string' && s.length>0 && s.length<=180;
 const integer = n=>Number.isSafeInteger(n) && n>=0;
 const textFits = (s,max)=>typeof s==='string' && s.trim().length>0 && s.length<=max;
 const unique = list=>new Set(list.map(item=>item.id)).size===list.length;
+const validWishlist = list=>list===undefined ||
+  (Array.isArray(list) && new Set(list).size===list.length && list.every(activeShopSku));
 function decorView(slot){
   const shared=viewForSlot(slot);
   if(shared!==-1)return shared;
@@ -219,7 +228,7 @@ export function validGardenLife(plant) {
   if(g.visit?.tokenCoins!==undefined && (!g.visit.tokenPrize || !integer(g.visit.tokenCoins)))return false;
   if(g.firstPotPlaced!==undefined && typeof g.firstPotPlaced!=='boolean')return false;
   if(g.vineBest!==undefined && (!integer(g.vineBest) || g.vineBest>VINE_FULL_BOARD))return false;
-  if(g.wishlist!==undefined && (!Array.isArray(g.wishlist) || !unique(g.wishlist) || !g.wishlist.every(wishlistPlant)))return false;
+  if(!validWishlist(g.wishlist) || !validWishlist(g.wishlistItems))return false;
   if(g.growthDays!==undefined && !integer(g.growthDays))return false;
   if(![g.items,g.events,g.plants,g.notes].every(list=>Array.isArray(list) && list.every(i=>i && validId(i.id)) && unique(list)))return false;
   const placed=new Set();

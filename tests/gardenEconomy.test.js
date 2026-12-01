@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {care,graduate,HOUR,newPlant,readPlant,relocateGraduate,replant,wake,WEEK} from '../src/game.js';
-import {addRealPlant,itemSlotsFor,canSetItem,catalog,checkIn,destinationKey,earnWin,fitsBackupChange,framePhoto,lifeOf,placeItem,removeNote,saveNote,storeItem,validGardenLife} from '../src/gardenEconomy.js';
+import {addRealPlant,itemSlotsFor,canSetItem,catalog,checkIn,destinationKey,earnWin,fitsBackupChange,framePhoto,lifeOf,placeItem,removeNote,saveNote,setWishlistItem,shopWishlist,storeItem,validGardenLife} from '../src/gardenEconomy.js';
 import {packGardenBackup,prepareRestoredGarden,readGardenBackup} from '../src/gardenBackup.js';
 import {backupLimit} from '../src/gardenScenes.js';
 
@@ -9,6 +9,23 @@ const morning=new Date(2026,0,18,8).getTime();
 const later=new Date(2026,0,19,0,1).getTime();
 const seed=()=>newPlant(morning,'Aki');
 const buy=(p,sku,id,slot)=>placeItem(p,{sku,id,slot,buy:true,expected:destinationKey(p,slot)},morning);
+test('the shop wishlist carries old plant selections forward and saves several kinds of items',()=>{
+  const start=checkIn(seed(),morning);
+  const legacy={...start,gardenLife:{...start.gardenLife,wishlist:['snake-plant']}};
+  let p=readPlant(JSON.stringify(legacy),morning);
+  assert.deepEqual(shopWishlist(p),['snake-plant']);
+  p=setWishlistItem(p,'terra',true);
+  p=setWishlistItem(p,'oak',true);
+  assert.equal(setWishlistItem(p,'terra',true),p);
+  assert.equal(setWishlistItem(p,'moth-orchid',true),p);
+  assert.equal(lifeOf(p).balance,lifeOf(legacy).balance);
+  assert.equal(lifeOf(p).wishlist,undefined);
+  p=readPlant(JSON.stringify(p),morning);
+  assert.deepEqual(shopWishlist(p),['snake-plant','terra','oak']);
+  p=setWishlistItem(p,'terra',false);
+  assert.deepEqual(shopWishlist(readPlant(JSON.stringify(p),morning)),['snake-plant','oak']);
+  assert.equal(validGardenLife({...p,gardenLife:{...p.gardenLife,wishlistItems:['terra','terra']}}),false);
+});
 test('day one pays for a physical pot, with safe caps on repeated care and game callbacks',()=>{
   let p=checkIn(seed(),morning);
   assert.equal(checkIn(p,morning+1),p);

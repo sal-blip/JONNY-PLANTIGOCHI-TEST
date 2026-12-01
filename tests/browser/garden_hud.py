@@ -22,6 +22,43 @@ def surface(page, name):
     page.locator(f'main[data-surface="{name}"]:not([data-transitioning])').wait_for()
 
 
+def check_phone_passage(page, label, destination):
+    page.evaluate("""() => {
+      const root = document.querySelector('main[data-surface]');
+      const handset = root.querySelector('.handset-layer');
+      const menu = handset.querySelector('[data-global-menu]');
+      const reward = handset.querySelector('.iseed-reward-key');
+      const corners = root.querySelector('.garden-corners');
+      const room = root.querySelector('.room-controls');
+      const start = performance.now();
+      const samples = window.phonePassageSamples = [];
+      function sample(now) {
+        const moving = root.hasAttribute('data-transitioning');
+        if (moving) samples.push({
+          handsetY: handset.getBoundingClientRect().top,
+          corners: Number(getComputedStyle(corners).opacity),
+          room: Number(getComputedStyle(room).opacity),
+          visible: getComputedStyle(corners).visibility === 'visible' &&
+            getComputedStyle(room).visibility === 'visible',
+          keys: menu === handset.querySelector('[data-global-menu]') && !menu.hidden &&
+            reward === handset.querySelector('.iseed-reward-key') && !reward.hidden,
+          inert: handset.inert && corners.inert && room.closest('.garden-room-layer').inert,
+        });
+        if (now - start < 2000 && (moving || !samples.length)) requestAnimationFrame(sample);
+      }
+      requestAnimationFrame(sample);
+    }""")
+    taps(page, label)
+    surface(page, destination)
+    samples = page.evaluate("window.phonePassageSamples")
+    fade = [sample for sample in samples if 0.05 < sample["corners"] < 0.95]
+    assert fade and all(0.05 < sample["room"] < 0.95 for sample in fade), samples
+    assert all(sample["visible"] and sample["keys"] and sample["inert"] for sample in fade), fade
+    assert all(0 < sample["handsetY"] < page.viewport_size["height"] for sample in fade), fade
+    change = samples[-1]["corners"] - fade[0]["corners"]
+    assert change * (-1 if destination == "phone" else 1) > 0, samples
+
+
 def hud_boxes(page, garden):
     # Only count controls on the active surface, including controls mounted
     # outside that surface to keep them stationary during parallax.
@@ -210,8 +247,8 @@ def play(browser, source, screenshots=None):
 
         # While iSEED is raised its menu belongs to the handset, and the HUD
         # must not intercept any touch intended for the launcher or its apps.
-        taps(page, "Open iSEED")
-        surface(page, "phone")
+        page.emulate_media(reduced_motion="no-preference")
+        check_phone_passage(page, "Open iSEED", "phone")
         expect(button(page, SHARE)).to_have_count(0)
         expect(page.locator(".garden-purse")).to_be_hidden()
         phone_purse = page.locator(".iseed-purse")
@@ -226,8 +263,8 @@ def play(browser, source, screenshots=None):
         surface(page, "phone")
         expect(button(page, MENU)).to_be_focused()
         expect(button(page, SHARE)).to_have_count(0)
-        taps(page, "Put down iSEED")
-        surface(page, "garden")
+        check_phone_passage(page, "Put down iSEED", "garden")
+        page.emulate_media(reduced_motion="reduce")
 
         page.locator('[data-item-id="hud-pot"]:visible').tap()
         expect(button(page, SHARE)).to_have_count(0)

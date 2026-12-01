@@ -252,7 +252,7 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
   const toyActive=!namingSeed && onToy && !setupScreen && !intro && !page && !sharing;
   const tilt=useGardenTilt(!toyActive,passage.rootRef);
   const [leafReady, setLeafReady] = useState(false);
-  const menuButton = useRef(null), shareButton = useRef(null), restoreFocus = useRef(null);
+  const menuButton = useRef(null), phoneMenuButton=useRef(null), shareButton = useRef(null), restoreFocus = useRef(null);
   const [playingRecordId,setPlayingRecordId]=useState(null);
   const sproutInvitation=Boolean(plant && storage.phase==='game' && plant.stage==='sprout' &&
     plant.deadAt===null && plant.fungusAt==null && (storage.firstDay?.id===plant.id || plant.sproutDebut===plant.id));
@@ -363,7 +363,7 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
   }, [page, intro, sharing]);
 
   function open(id) {
-    restoreFocus.current = id==='rename' ? document.querySelector('.camera .toy-heart') : id === 'share' ? shareButton.current : menuButton.current;
+    restoreFocus.current = id==='rename' ? document.querySelector('.camera .toy-heart') : id === 'share' ? shareButton.current : surface==='phone'?phoneMenuButton.current:menuButton.current;
     if(id==='welcome' || id==='rename')transitionOnboarding(()=>setPage(id));
     else setPage(id);
   }
@@ -443,7 +443,8 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
   }
   const freePlay=!gardenTour && !lesson && !guide && !tutorial && !sproutInvitation && !plant?.dewLesson;
   const showCorners=freePlay && !namingSeed && (surface!=='garden' || !roomOverlayOpen);
-  const showGlobalMenu=Boolean(plant) && showCorners && !setupScreen && !intro && !page && !sharing;
+  const showPhoneMenu=Boolean(plant) && freePlay && !namingSeed && !setupScreen && !intro && !page && !sharing;
+  const showGlobalMenu=showPhoneMenu && showCorners;
   const [rewardHint,setRewardHint]=useState(null);
   const presentedHere=useRef('');
   const safeToReveal=showGlobalMenu && !plant?.tutorialReminder && !transitioning && !roomOverlayOpen &&
@@ -462,8 +463,10 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
   useEffect(()=>{
     if((page==='goals' || page==='daily') && pendingRewards && !visit?.shown)void commit(p=>presentDaily(p,Date.now(),day));
   },[page,pendingRewards,day,visit?.shown,commit]);
-  const menuTrigger=<button id="plantigochi-menu-trigger" data-global-menu="" ref={menuButton} className="wave-menu handset-global-menu"
-    hidden={!showGlobalMenu} aria-label="Open Plantigochi menu" title="Plantigochi menu" aria-haspopup="dialog" onClick={()=>open('menu')}><Waves aria-hidden="true"/></button>;
+  // Both surfaces keep their own trigger mounted while the handset passes between them.
+  const menuTrigger=inHandset=><button id={inHandset?'iseed-menu-trigger':'plantigochi-menu-trigger'} data-global-menu=""
+    ref={inHandset?phoneMenuButton:menuButton} className="wave-menu handset-global-menu"
+    hidden={!(inHandset?showPhoneMenu:showGlobalMenu)} aria-label="Open Plantigochi menu" title="Plantigochi menu" aria-haspopup="dialog" onClick={()=>open('menu')}><Waves aria-hidden="true"/></button>;
   const updateBusy=['checking','downloading','verifying'].includes(phone.updateStatus);
   const fileProgress=phone.updateStatus==='downloading' ? phone.updateProgress : null;
   const updateRetry=['failed','slow','downloadFailed','verificationFailed'].includes(phone.updateStatus);
@@ -505,7 +508,7 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
     }}>
     <div className="garden-room-layer" {...passage.roomGestureProps} inert={!roomActive?'':undefined} aria-hidden={!roomActive || undefined}>
       <Collector ref={roomRef} gardenTour={gardenTour} onRoomVisit={visitTourRoom} playingRecordId={playingRecordId} onSelectRecord={setPlayingRecordId} recordActive={recordActive} musicVolume={musicVolume}
-        onOverlayChange={setRoomOverlayOpen} globalMenuOpen={Boolean(page)} active={roomActive} backdropVisible={roomVisible} plant={roomGarden} commit={commit} now={now} wallNow={wallNow} plantClock={plantClock}
+        onOverlayChange={setRoomOverlayOpen} globalMenuOpen={Boolean(page)} active={roomActive} showControls={surface!=='toy' || transitioning} backdropVisible={roomVisible} plant={roomGarden} commit={commit} now={now} wallNow={wallNow} plantClock={plantClock}
         onPlacementDone={()=>{if(current.current?.tutorial?.step==='return')setApp('phone');}}
         raisePhone={raiseGardenPhone} returnToToy={returnToSeed} onPlacementCancel={()=>go('phone')}
         move={async(slot,id)=>{
@@ -547,10 +550,10 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
       inert={!phoneVisible?'':undefined} aria-hidden={!phoneVisible || undefined}>
       {plant && <ISeedPhone page={app} title={app==='phone'?'iSEED':apps.title}
         home={()=>setApp('phone')} back={apps.back} lower={e=>go('garden',e)} locked={navigationLocked || apps.busy}
-        corner={surface==='phone'?<>{app==='phone' && <CoinPurse className="iseed-purse" balance={gardenLife.balance}/>}
-          <button hidden={!showGlobalMenu} className="iseed-reward-key" disabled={apps.busy} aria-haspopup="dialog"
+        corner={<>{app==='phone' && <CoinPurse className="iseed-purse" balance={gardenLife.balance}/>}
+          <button hidden={!showPhoneMenu} className="iseed-reward-key" disabled={apps.busy} aria-haspopup="dialog"
           aria-label={'Goals & Achievements, '+pendingRewards+' reward actions available'} onClick={e=>{restoreFocus.current=e.currentTarget;setPage('goals');}}>
-          <img src={rewardIcon} alt=""/>{pendingRewards>0 && <b aria-hidden="true">{pendingRewards}</b>}</button>{menuTrigger}</>:null}>
+          <img src={rewardIcon} alt=""/>{pendingRewards>0 && <b aria-hidden="true">{pendingRewards}</b>}</button>{menuTrigger(true)}</>}>
         {app==='phone'?<ISeedHome plant={plant} guide={guide} open={async id=>{
           if(guide && !tutorial && id==='shop' && !await storage.setup('game'))return;
           apps.openApp(id);
@@ -560,8 +563,8 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
           {apps.content}</>}
       </ISeedPhone>}
     </div>
-    {plant && <div className="garden-corners" hidden={Boolean(setupScreen || page || intro || sharing || phoneActive)}
-      inert={transitioning?'':undefined} aria-hidden={transitioning || undefined}>
+    {plant && <div className="garden-corners" hidden={Boolean(setupScreen || page || intro || sharing)}
+      inert={transitioning || surface==='phone'?'':undefined} aria-hidden={transitioning || surface==='phone' || undefined}>
       {gardenTour==='rewards' && roomActive && !page && <div className="garden-actions"><button className="iseed-reward-key garden-reward-key" aria-label="Open daily rewards" aria-haspopup="dialog" onClick={e=>{restoreFocus.current=e.currentTarget;setPage('daily');}}>
         <img src={rewardIcon} alt=""/><b aria-hidden="true">!</b>
       </button></div>}
@@ -569,7 +572,7 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
         <span className="garden-wordmark">Plant Garden</span>
         <div className="garden-actions">
           <button type="button" ref={shareButton} className="garden-share" aria-label="Share Plantigochi" title="Share Plantigochi" onClick={shareGame}><Share aria-hidden="true"/></button>
-          {surface!=='phone' && menuTrigger}
+          {menuTrigger(false)}
         </div>
         <span className="garden-clock"><TimeIcon aria-hidden="true"/><time dateTime={time.toISOString()}>{clock.format(time)}</time></span>
       </>}

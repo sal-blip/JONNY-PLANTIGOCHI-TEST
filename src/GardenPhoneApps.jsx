@@ -5,11 +5,11 @@ import GardenJournal from './GardenJournal.jsx';
 import {leaveEditor,newJournalSession} from './journalDrafts.js';
 import {RecordControls} from './GardenRecord.jsx';
 import GardenCamera from './GardenCamera.jsx';
-import {catalog,itemPrice,itemSlotsFor,canSetItem,fitsBackupChange,framePhoto,lifeOf,storeItem,setWishlistPlant,enterWindowsillShow} from './gardenEconomy.js';
+import {catalog,itemPrice,itemSlotsFor,canSetItem,fitsBackupChange,framePhoto,lifeOf,storeItem,setWishlistItem,enterWindowsillShow} from './gardenEconomy.js';
 import {allGardenViews,speciesName} from './gardenLayout.js';
 import './gardenMarket.css';
 
-const titles={plantigotchi:'Plantigotchi',shop:'Garden shop',inventory:'Inventory',journal:'Journal',postcard:'Share'};
+const titles={plantigotchi:'Plantigotchi',shop:'Garden shop',wishlist:'Garden shop',inventory:'Inventory',journal:'Journal',postcard:'Share'};
 
 function phonePlacementError(plant,request){
   const product=catalog[request.sku],garden=lifeOf(plant);
@@ -97,8 +97,8 @@ export function useGardenPhoneApps({page,open,plant,now,musicVolume,commit,begin
     setJournal(current=>({...leaveEditor(current),tab}));
   }
   let app=null;
-  if(plant && (page==='shop' || page==='inventory')){
-    app=<GardenShop busy={busy} raised={raised} notice={notice?.page===page?notice.text:null} clearNotice={()=>setNotice(null)} plant={plant} homePlant={homePlant} initialTab={page==='inventory'?'bag':'shop'} onTabChange={tab=>navigate(tab==='bag'?'inventory':'shop')} onPlace={place} inspect={inspect} onWishlist={(sku,saved)=>change(p=>setWishlistPlant(p,sku,saved))}/>;
+  if(plant && (page==='shop' || page==='inventory' || page==='wishlist')){
+    app=<GardenShop busy={busy} raised={raised} notice={notice?.page===page?notice.text:null} clearNotice={()=>setNotice(null)} plant={plant} homePlant={homePlant} initialTab={page==='inventory'?'bag':page} onTabChange={tab=>navigate(tab==='bag'?'inventory':tab)} onPlace={place} inspect={inspect} onWishlist={(sku,saved)=>change(p=>setWishlistItem(p,sku,saved))}/>;
   }else if(plant && page==='journal'){
     app=<GardenJournal plant={plant} tab={journal.tab} session={journal} setSession={setJournal} onTabChange={journalPage} change={operation=>change(operation,false)} busy={busy}/>;
   }else if(plant && page==='plantigotchi'){
