@@ -2,6 +2,10 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.85 · Garden Shop cash register
+
+The uploaded cash register plays once after checkout saves an order. Mobile Chromium verified consecutive purchases, a double tap, an unaffordable item, reopening the app and the installed update from 0.1.84. All 213 unit tests passed. Game revision `d4b0fc6` shipped in Sites version 145 from `820780680721299291f549e4cc5329a530db58fa` in deployment `appgdep_6b0f19db972c8191a0da084e79a250ca`. The live MP3 matched the file supplied in the archive. [Checkout walkthrough](../../tests/browser/plant_delivery.py)
+
 ## Plantigochi 0.1.84 · Revised slot reel sound
 
 SLOTS EXTENDED 2 plays once per animated spin. Mobile Chromium checked free and token spins, prize cues and the installed update from 0.1.83. All 213 unit tests passed. Game commit `8dd6ec1` shipped in Sites version 144 from `1b9b662f2282bc9a3bd14a306c4cc07bdf3c7cd9` in deployment `appgdep_6b0f184259d08191b48ef0b9035ae60d`. The live MP3 matched the upload byte for byte. [Audio walkthrough](../../tests/browser/slot_sounds.py)
