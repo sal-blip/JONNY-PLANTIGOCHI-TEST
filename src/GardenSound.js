@@ -54,7 +54,7 @@ export function useGardenSound({ enabled, intro, leafReady, effectsVolume=1 }) {
     } catch { return null; }
   }, []);
 
-  const playSample = useCallback((name,{loop=false}={}) => {
+  const playSample = useCallback(name => {
     if (!levels.current.enabled || !levels.current.effectsVolume || document.hidden) return;
     const ctx=unlock();
     if (!ctx) return;
@@ -77,7 +77,6 @@ export function useGardenSound({ enabled, intro, leafReady, effectsVolume=1 }) {
       if(cancelled || ctx!==context.current || document.hidden || !levels.current.enabled || !levels.current.effectsVolume){stop();return;}
       source=ctx.createBufferSource();
       source.buffer=buffer;
-      source.loop=loop;
       source.connect(output.current);
       source.onended=()=>{source?.disconnect();source=null;samples.current.delete(stop);};
       source.start();
