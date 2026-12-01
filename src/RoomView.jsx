@@ -201,7 +201,7 @@ export default function RoomView({stage,index,frameIndex=index,onDoor,onScreen,r
     targets.push({key:'spot/'+slot,focus:slot,x:x+(split?3:0),y:open?y:y-(split?41:plant?26:11)*size,
       w:open?39:Math.max(34,46*size),h:open?39:split?Math.max(26,34*size):plant?Math.max(38,55*size):32,
       open,...(open?destination(slot,spot.name):{label:spot.name+' · '+label}),click:()=>choose(slot),
-      attrs:{'data-frame-top':plant?y-(pot?.sku==='bog-frog-pot'?78:62)*size:undefined,'data-frame-bottom':plant?y+(hasTrailingFoliage(plant.species)?40:4)*size:undefined,
+      attrs:{'data-frame-x':plant?x:undefined,'data-frame-top':plant?y-(pot?.sku==='bog-frog-pot'?78:62)*size:undefined,'data-frame-bottom':plant?y+(hasTrailingFoliage(plant.species)?40:4)*size:undefined,
         'data-slot':slot,'data-occupied':plant?'':undefined,'aria-haspopup':plant && !placing?'dialog':undefined,
         'aria-pressed':selected===slot || carry?.from===slot}});
   });

@@ -71,7 +71,7 @@ with sync_playwright() as pw:
     expect(door).to_have_count(0)
     taps(page, 'Previous room')
     expect(door).to_have_attribute('aria-expanded', 'true')
-    # Night recolors the fixed wood and lit ceiling shade without closing the door.
+    # Night recolors the fixed wood and desk lamp without closing the door.
     page.clock.set_fixed_time('2026-12-01T21:00:00')
     page.wait_for_function("""previous => {
       const art=document.querySelector('.front-door-art');

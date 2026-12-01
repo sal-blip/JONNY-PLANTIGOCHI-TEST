@@ -84,6 +84,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
   const camera=useRef(null),cameraCenter=useRef(frameStart(0)+.5),pendingArrival=useRef(null);
   const [detailScale,setDetailScale]=useState(0);
   const [focusCrops,setFocusCrops]=useState(null);
+  const [inspectionRooms,setInspectionRooms]=useState(null);
   const [worldHeight,setWorldHeight]=useState(ROOM_HEIGHT);
   const lens=useRef(null),zoomTimer=useRef(null),petNumber=useRef(0);
   const [visible,setVisible]=useState([page,page]);
@@ -268,7 +269,8 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     setFocusCrops(null);
     clearTimeout(zoomTimer.current);
     const el=lens.current;
-    if(el){el.classList.remove('inspecting','asset-focus');el.style.transform='';}
+    setInspectionRooms(null);
+    if(el){el.classList.remove('inspecting','asset-focus');el.style.transform='';el.style.removeProperty('--inspection-pan');}
   }
   function inspect(clientX,clientY){
     const el=lens.current;
@@ -288,23 +290,40 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
       const rect=el.getBoundingClientRect(),bounds=target.getBoundingClientRect();
       if(!rect.width || !bounds.width)return;
       const w=el.clientWidth,h=el.clientHeight;
-      const x=(bounds.left+bounds.width/2-rect.left)*w/rect.width;
+      const surface=stage.current,strip=surface.querySelector('.room-strip');
+      const interior=target.parentElement.getBoundingClientRect();
+      const anchor=target.hasAttribute('data-frame-x')
+        ? interior.left+Number(target.dataset.frameX)*interior.width/ROOM_WIDTH
+        : bounds.left+bounds.width/2;
+      // Measure from the panorama so repeated observations during a transition
+      // always find the same world point, including asymmetric pot/leaf targets.
+      const worldX=(anchor-strip.getBoundingClientRect().left)*w/rect.width;
+      const x=worldX-surface.scrollLeft;
       // Foliage and pot have separate tap targets. Frame the whole plant,
       // including trailing leaves, even when the player tapped only its crown.
       let top=bounds.top,bottom=bounds.bottom;
       if(target.hasAttribute('data-frame-top')){
-        const interior=target.parentElement.getBoundingClientRect();
         top=interior.top+Number(target.dataset.frameTop)*interior.height/ROOM_HEIGHT;
         bottom=interior.top+Number(target.dataset.frameBottom)*interior.height/ROOM_HEIGHT;
       }
       const y=((top+bottom)/2-rect.top)*h/rect.height;
       const targetHeight=(bottom-top)*h/rect.height;
       const scale=Math.max(1.25,Math.min(assetZoom,h*.36/targetHeight));
-      const dx=-clamp(x*scale-w*.5,w*(scale-1)),dy=-clamp(y*scale-h*.46,h*(scale-1));
+      // The lens clips to the current viewport. Bring in adjacent scenery only
+      // when the lens alone runs out of room. Keep the player's scroll position.
+      const half=w/(2*scale);
+      const pan=Math.max(surface.scrollLeft-Math.max(0,strip.offsetWidth-w),
+        Math.min(surface.scrollLeft,Math.max(half,Math.min(w-half,x))-x));
+      const subjectX=x+pan;
+      const dx=-clamp(subjectX*scale-w*.5,w*(scale-1)),dy=-clamp(y*scale-h*.46,h*(scale-1));
       const centerY=y*scale+dy;
       const gap=Math.min(targetHeight*scale/2+12,h*.20);
       const overlay=el.parentElement.style;
-      overlay.setProperty('--subject-x',(x*scale+dx)+'px');
+      el.style.setProperty('--inspection-pan',pan?'translateX('+pan+'px)':'none');
+      const left=surface.scrollLeft-pan-dx/scale;
+      const first=roomAt(left/camera.current),last=roomAt((left+w/scale)/camera.current);
+      setInspectionRooms(old=>old?.[0]===first && old?.[1]===last?old:[first,last]);
+      overlay.setProperty('--subject-x',(subjectX*scale+dx)+'px');
       overlay.setProperty('--subject-y',centerY+'px');
       overlay.setProperty('--light-width',Math.max(65,Math.min(w*.48,Math.max(gap*1.15,bounds.width*w/rect.width*scale*.80)))+'px');
       overlay.setProperty('--light-height',Math.max(54,gap)+'px');
@@ -783,7 +802,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
       <div className="room-strip" style={{'--rooms':inGreenhouse?1:count+passage+entryWidth}}>
         {!inGreenhouse && <FrontEntry worldHeight={worldHeight} hour={hour} visible={frontVisible} open={frontOpen}
           active={frontVisible && canVisitEntry && available && !panel && !busy} toggle={()=>setFrontOpen(open=>!open)}/>}
-        {Object.keys(potted).map(k=><RoomView stage={stage} key={inGreenhouse?GREENHOUSE:k} frameIndex={inGreenhouse?0:frameStart(+k)} index={inGreenhouse?GREENHOUSE:+k} onDoor={guidingPot?null:passDoor} onScreen={detailScale>0 && +k>=visible[0] && +k<=visible[1]} running={active && !gardenTour} ambient={backdropVisible || guidingPot || Boolean(gardenTour)} worldHeight={worldHeight} detailScale={detailScale} crop={focusCrops?.[k]} plants={potted[k]} hour={hour} now={now}
+        {Object.keys(potted).map(k=><RoomView stage={stage} key={inGreenhouse?GREENHOUSE:k} frameIndex={inGreenhouse?0:frameStart(+k)} index={inGreenhouse?GREENHOUSE:+k} onDoor={guidingPot?null:passDoor} onScreen={detailScale>0 && ((+k>=visible[0] && +k<=visible[1]) || (inspectionRooms && +k>=inspectionRooms[0] && +k<=inspectionRooms[1]))} running={active && !gardenTour} ambient={backdropVisible || guidingPot || Boolean(gardenTour)} worldHeight={worldHeight} detailScale={detailScale} crop={focusCrops?.[k]} plants={potted[k]} hour={hour} now={now}
           garden={plant} playingItemId={playingRecordId} shopItems={sceneItems} shopMove={shopMove} inspectItem={inspectItem} panelOpen={Boolean(panel || globalMenuOpen)} openKeepsake={openKeepsake} jarProgress={jarProgress} leafCount={plant.book.length} placing={placing} busy={busy} carry={carry} hoverPlacement={hoverPlacement} dragging={Boolean(ghost)} selected={dropOver??slot} choose={choose} cat={cat?.index===+k?cat:null} petCat={onCat}/>)}
       </div>
     </div></div>

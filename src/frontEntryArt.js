@@ -1,10 +1,11 @@
 export const frontEntryWidth=248;
 export const entryArtScale=2;
 const corner=121,eye=119;
+const wallDepth=.62;
 const hinge=24,outer=72,head=57,sill=209;
 
 function wallPoint(u,y,depth=0){
-  const scale=1/(1-(u+depth*.62)/235);
+  const scale=1/(1-(u+depth*wallDepth)/235);
   return [corner+(depth*.87-u)*scale,eye+(y-eye)*scale];
 }
 
@@ -127,18 +128,6 @@ export function paintEntryWall(ctx,{r,l,p,o},light){
   entryDesk(brush);
   deskLamp(ctx,brush,light.day);
 
-  // The paper ceiling shade keeps a warm highlight at night.
-  ctx.save();ctx.translate(18,0);
-  const glow=ctx.createRadialGradient(156,50,4,156,50,41);
-  glow.addColorStop(0,'rgba(255,219,149,'+(.18+(1-light.day)*.27)+')');
-  glow.addColorStop(1,'rgba(255,219,149,0)');
-  ctx.fillStyle=glow;ctx.fillRect(115,9,82,82);
-  r(151,22,11,4,'#886746');r(155,26,2,12,'#695441');
-  p([152,36,160,36,163,39,171,46,170,50,166,53,145,53,141,50,142,46,149,39],'#886746');
-  p([152,38,160,38,169,47,164,51,147,51,143,47],'rgb(238,209,148)');
-  l(154,39,149,49,'rgb(201,151,91)');l(159,39,163,49,'rgb(201,151,91)');
-  r(144,47,24,2,'rgb(252,231,179)');r(150,52,12,2,'#a1764c');
-  ctx.restore();
 }
 
 export function paintOakDoor(ctx,{r,l,p},opening,woods){
@@ -172,12 +161,19 @@ export function paintOakDoor(ctx,{r,l,p},opening,woods){
   board(hinge-2,sill,outer+2,sill+4,'#b7966e');
   board(hinge-2,sill+2,outer+2,sill+3,'#795c43');
 
-  const angle=opening*1.67;
+  // A negative rotation swings toward the path. At the stop, every point
+  // along the leaf has the same camera depth, so its rails read level.
+  const angle=-opening*Math.atan2(1,wallDepth);
   const cos=Math.cos(angle),sin=Math.sin(angle);
   const face=(u,y)=>{
     const d=u-hinge;
     return wallPoint(hinge+d*cos,y,d*sin);
   };
+  // The exterior leaf can only be seen through the opening in the wall.
+  ctx.save();
+  ctx.beginPath();ctx.moveTo(...aperture[0]);
+  for(const point of aperture.slice(1))ctx.lineTo(...point);
+  ctx.closePath();ctx.clip();
   const plank=(...s)=>panel(p,face,...s);
   const line=(a,b,c,d,color,n)=>l(...face(a,b),...face(c,d),color,n);
   if(opening>.01){
@@ -249,4 +245,5 @@ export function paintOakDoor(ctx,{r,l,p},opening,woods){
   line(outer-5,139.6,outer-9.3,139.6,'#f2d59a',.5);
   plank(outer-4.8,143,outer-4,145,'#71583c');
   for(const y of [81,183])plank(hinge-.6,y,hinge+2,y+6,'#947248');
+  ctx.restore();
 }
