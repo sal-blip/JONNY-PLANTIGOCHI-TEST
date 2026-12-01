@@ -25,7 +25,8 @@ with sync_playwright() as pw:
     page.goto(url)
     taps(page,'Open garden','Open iSEED','Shop','Monstera Albo · 450 coins')
     expect(button(page,'Buy')).to_be_disabled()
-    taps(page,'Back','Snake plant · 100 coins')
+    page.get_by_role('dialog',name='Monstera Albo').get_by_role('button',name='Back').tap()
+    taps(page,'Snake plant · 100 coins')
     assert page.evaluate('sampleStarts')==[]
     button(page,'Buy').evaluate('b=>{b.click(); b.click()}')
     register_count="sampleStarts.filter(s=>s.name==='cash-register.mp3' && !s.loop).length"
