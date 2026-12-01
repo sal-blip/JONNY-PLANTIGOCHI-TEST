@@ -2,6 +2,12 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.73 · Daily care, first sprout and garden goals
+
+New players see their Monstera sprout after its first drink and a gifted Growth Spurt. Once-a-day watering sustains growth. The plant wilts after 26 hours without water, goes dormant at 48 hours, and dies from thirst after five days. Goals & Achievements brings together the weekly photo show, wishlist, Vine Trail best, collection milestones and access to Daily Rewards. [Player guide](../../README.md)
+
+Game commit `bbdd2d8` shipped in Sites version 133 from `3eaf989b64a96454b3ff4df5d068eeb026960901` in deployment `appgdep_6b0ed9fb296c8191b3f1936788d21920`. All 207 unit tests and the production build passed. Mobile Chromium verified the shortened opening, next-day care, daily claim, weekly ribbon, wishlist, Vine Trail best and a service-worker update from 0.1.72 that kept the saved plant. The public release descriptor, HTML entry, JavaScript, manifest and service worker matched the release. Physical phone testing is pending.
+
 ## Plantigochi 0.1.72 · Through the greenhouse door
 
 The shoji sits in the middle of the studio side wall. The opening looks through to the greenhouse glazing, trees and furnished benches in the current light. At the revealed doorway, swipe left to enter. Swipe right inside to return. [Phone view](research/greenhouse-threshold/studio.png) · [Opening by day and night](research/greenhouse-threshold/opening.png)
