@@ -328,7 +328,8 @@ export function readPlant(text, now = Date.now(), visible = true) {
     if (!stamp(p.earned) || p.earned>WEEK || !stamp(p.anchor) || typeof p.accompanied!=='boolean'
       || ![p.companyAt,p.fedAt,p.litAt].every(n=>p.stage==='seed'?n===null:stamp(n))
       || !Array.isArray(p.graduates) || !p.graduates.every(g=>g && validId(g.id) && g.id!==p.id &&
-      typeof g.species==='string' && /^[a-z][a-z0-9-]{0,47}$/.test(g.species) && generation(g.generation) && viewForSlot(g.slot)!==-1 && stamp(g.movedAt) && stamp(g.plantedAt) && g.movedAt>=g.plantedAt)
+      typeof g.species==='string' && /^[a-z][a-z0-9-]{0,47}$/.test(g.species) && generation(g.generation) && viewForSlot(g.slot)!==-1 && stamp(g.movedAt) && stamp(g.plantedAt) && g.movedAt>=g.plantedAt &&
+      (g.soilWateredAt===undefined || (stamp(g.soilWateredAt) && g.soilWateredAt>=g.movedAt)))
       || new Set(p.graduates.map(g=>g.slot)).size!==p.graduates.length
       || new Set(p.graduates.map(g=>g.id)).size!==p.graduates.length) return null;
     if (!optionalStamp(p.lastFullCare)) p.lastFullCare = null;
@@ -437,6 +438,22 @@ export function graduate(saved, id, slot, now = Date.now()) {
   if(active){delete next.seedNamePending;delete next.firstLeafPending;delete next.firstLeaf;}
   if(earned.source==='shop')return milestone(next,'prize-placed',resident.name+' came home from the daily spin.',now,id);
   return milestone(next,'graduated',resident.name+' graduated to the garden.',now,id);
+}
+
+// A plant comes home with a full reservoir. For earlier saves, movedAt is the
+// original placement time and stays the same when a plant changes rooms or pots.
+export function gardenSoil(resident,now) {
+  const wateredAt=resident.soilWateredAt ?? resident.movedAt;
+  const remaining=Math.max(0,Math.min(DAY,DAY-(now-wateredAt)));
+  return {due:remaining===0,percent:Math.ceil(100*remaining/DAY)};
+}
+
+export function waterGardenPlant(plant,id,slot,now=Date.now()) {
+  const index=plant.graduates.findIndex(resident=>resident.id===id && resident.slot===slot);
+  if(index<0 || !stamp(now) || !gardenSoil(plant.graduates[index],now).due)return plant;
+  const graduates=plant.graduates.slice();
+  graduates[index]={...graduates[index],soilWateredAt:now};
+  return {...plant,graduates};
 }
 
 // Check both identity and source against the latest transaction so a stale

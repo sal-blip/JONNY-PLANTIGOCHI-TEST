@@ -1,5 +1,5 @@
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
-import {ArrowLeftRight} from 'lucide-react';
+import {ArrowLeftRight,Droplet} from 'lucide-react';
 import {drawRoom,placesFor,ROOM_WIDTH,ROOM_HEIGHT,CAT_SEAT,roomLight,roomCeilingHeight} from './roomArt.js';
 import {decorPlaces,framePhotoBounds} from './roomShopArt.js';
 import FramePhoto from './FramePhoto.jsx';
@@ -7,6 +7,7 @@ import {prepareRoomPhotos} from './framePhotoMedia.js';
 import {catalog,canRepotAt,canSetPlant,canSetItem,lifeOf} from './gardenEconomy.js';
 import {drawRoomDepth,drawStudioPassage,paintGreenhouseView} from './roomScenery.js';
 import {hasTrailingFoliage} from './roomPlant.js';
+import {gardenSoil} from './game.js';
 import {keepsakeFor} from './roomKeepsakes.js';
 import {GREENHOUSE,slotFor,speciesName,viewName} from './gardenLayout.js';
 import {shojiTarget,studioPassageWidth} from './greenhouseArt.js';
@@ -38,7 +39,7 @@ function windowOffset(scroller,canvas,index,reduced){
   return Math.round(Math.max(-8,Math.min(8,(center-index-.5)*12)));
 }
 
-export default function RoomView({stage,index,frameIndex=index,onDoor,onScreen,running,ambient=false,worldHeight,detailScale=1,crop,plants,hour,placing,busy,carry,hoverPlacement,dragging,selected,choose,cat,petCat,
+export default function RoomView({stage,index,frameIndex=index,onDoor,onScreen,running,ambient=false,worldHeight,detailScale=1,crop,plants,hour,now,placing,busy,carry,hoverPlacement,dragging,selected,choose,cat,petCat,
   garden,shopItems=[],playingItemId=null,shopMove,inspectItem,openKeepsake,panelOpen=false,jarProgress=null,leafCount=0}) {
   const canvas=useRef(null),depth=useRef(null),foreground=useRef(null);
   // Changing canvas dimensions clears its pixels. Keep visible rooms at the
@@ -138,7 +139,7 @@ export default function RoomView({stage,index,frameIndex=index,onDoor,onScreen,r
       if(index===GREENHOUSE)paintWoodland(matchMedia('(prefers-reduced-motion: reduce)').matches?0:performance.now());
     }
   },[onScreen,worldHeight,above,hour,index]);
-  const targets=[];
+  const targets=[],waterDrops=[];
   const originalItems=shopMove?lifeOf(garden).items:[];
   function destination(slot,name){
     // A preview can put the moving item's artwork at this address. Describe
@@ -182,14 +183,20 @@ export default function RoomView({stage,index,frameIndex=index,onDoor,onScreen,r
       return;
     }
     const plantName=plant && (plant.name || speciesName(plant));
+    const needsWater=plant && !blocked && !placing && !garden.tutorial && gardenSoil(plant,now).due;
+    const waterHint=needsWater?' · Needs water':'';
+    if(needsWater){
+      const offset=Math.min(23*size,32);
+      waterDrops.push({id:plant.id,x:x+(x+offset>ROOM_WIDTH-7?-offset:offset),y:y-14*size});
+    }
     if(!placing && pot){
       const potName=catalog[pot.sku].name;
       targets.push({key:'pot/'+pot.id,focus:pot.id,x:x-(plant?3:0),y:y-(plant?5:9)*size,w:Math.max(32,36*size),h:Math.max(32,30*size),
-        label:potName+' · '+spot.name+(plant?' · Holds '+plantName:''),click:()=>inspectItem(pot,true),
+        label:potName+' · '+spot.name+(plant?' · Holds '+plantName+waterHint:''),click:()=>inspectItem(pot,true),
         attrs:{'data-item-id':pot.id,'data-pot-slot':slot,'aria-haspopup':'dialog'}});
     }
     if(!placing && !plant)return;
-    const label=plant?plantName+(plant.source==='shop'?' · Shop plant':' · Gen '+plant.generation):'Empty';
+    const label=plant?plantName+(plant.source==='shop'?' · Shop plant':' · Gen '+plant.generation)+waterHint:'Empty';
     const split=Boolean(!placing && plant && pot);
     targets.push({key:'spot/'+slot,focus:slot,x:x+(split?3:0),y:open?y:y-(split?41:plant?26:11)*size,
       w:open?39:Math.max(34,46*size),h:open?39:split?Math.max(26,34*size):plant?Math.max(38,55*size):32,
@@ -210,6 +217,10 @@ export default function RoomView({stage,index,frameIndex=index,onDoor,onScreen,r
         width:100*bounds.width/ROOM_WIDTH+'%',height:100*bounds.height/worldHeight+'%'}}/>)}
     {photoFrames.length>0 && <canvas className="room-foreground" ref={foreground} style={actorStyle} width={actorWidth} height={actorHeight} aria-hidden="true"/>}
     <div className="room-interior" hidden={!running} style={{top:(100*above/worldHeight)+'%',height:(100*ROOM_HEIGHT/worldHeight)+'%'}}>
+      {waterDrops.map(({id,x,y})=><div className="room-water-drop" key={id} data-water-plant={id}
+        aria-hidden="true" style={{left:100*x/ROOM_WIDTH+'%',top:100*y/ROOM_HEIGHT+'%'}}>
+        <Droplet size={11}/>
+      </div>)}
       {targets.map(({key,focus,label,click,attrs,open,exchange,x,y},i)=>{
         const {left,right,top,bottom}=bounds[i];
         return <button {...attrs} key={key} type="button" className={'place-target scene-target '+(attrs.className || '')+(open?' open-destination':'')}

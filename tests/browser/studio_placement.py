@@ -39,6 +39,12 @@ with sync_playwright() as pw:
     taps(page,'Open garden','Next room')
     item=page.get_by_role('button',name='Maneki-neko · Front studio floor, spot 4',exact=True)
     expect(item).to_be_visible()
+    expect(page.locator('[data-water-plant="example-0"]')).to_be_visible()
+    page.locator('[data-slot="1/window-middle"][data-occupied]').tap()
+    taps(page,'Water plant')
+    expect(page.get_by_role('meter',name='Water reservoir')).to_have_attribute('aria-valuenow','100')
+    taps(page,'Close menu')
+    expect(page.locator('[data-water-plant="example-0"]')).to_have_count(0)
     if folder:
         page.screenshot(path=Path(folder)/'studio-depth.png')
     saved=page.evaluate(READ_PLANT)
@@ -46,4 +52,4 @@ with sync_playwright() as pw:
     assert next(i['slot'] for i in saved['gardenLife']['items'] if i['sku']=='neko')=='1/front-4'
     assert not errors,errors
     browser.close()
-    print('Passed studio sill purchase, stool and foreground placement, and reload.')
+    print('Passed studio sill purchase, stool and foreground placement, watering and reload.')

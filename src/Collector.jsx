@@ -1,7 +1,7 @@
 import {flushSync} from 'react-dom';
 import GuideChat from './GuideChat.jsx';
 import React,{forwardRef,useEffect,useImperativeHandle,useLayoutEffect,useMemo,useRef,useState} from 'react';
-import {ChevronLeft,ChevronRight,X} from 'lucide-react';
+import {ChevronLeft,ChevronRight,Droplet,X} from 'lucide-react';
 import SwipeCue from './SwipeCue.jsx';
 import {ShopItemDetail} from './GardenShop.jsx';
 import GardenRecord,{RecordControls} from './GardenRecord.jsx';
@@ -11,7 +11,7 @@ import {prepareRoomPhotos} from './framePhotoMedia.js';
 import {catalog,itemPrice,lifeOf,canRepotAt,canSetPlant,itemSlotsFor,canSetItem,destinationKey,placeItem,framePhoto,storeItem,fitsBackupChange} from './gardenEconomy.js';
 import './gardenMarket.css';
 import GardenKeepsakes from './GardenKeepsakes.jsx';
-import {ROOT_TIME,replant,takeCutting,canHomePlant} from './game.js';
+import {ROOT_TIME,replant,takeCutting,canHomePlant,gardenSoil,waterGardenPlant} from './game.js';
 import GardenDialog from './GardenDialog.jsx';
 import GardenInspection from './GardenInspection.jsx';
 import {drawRoom,placesFor,ROOM_WIDTH,ROOM_HEIGHT,roomLight,roomCeilingHeight} from './roomArt.js';
@@ -487,7 +487,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     if(!preview || !shopMove || pending.current)return;
     const request={...shopMove,...preview};
     const starter=starterPurchase.current;
-    const buy=p=>placeItem(p,request,Date.now());
+    const buy=p=>placeItem(p,request,plantClock());
     const saveAttempt=async()=>{
       const controller=new AbortController();
       const timer=setTimeout(()=>controller.abort(),starter?4500:12000);
@@ -706,6 +706,8 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
   const swapping=Boolean(displaced && shopMove.from!=null);
   const inspectLocation=panel==='move'?carry?.from:panel==='item'?item?.slot:null;
   const paired=panel==='item' && Boolean(itemPlant);
+  const inspectedResident=panel==='move'?source:paired && inspectionPart!=='pot'?itemPlant:null;
+  const soil=inspectedResident && gardenSoil(inspectedResident,now);
   const plantName=paired && (itemPlant.name || speciesName(itemPlant));
   const potName=paired && catalog[item.sku].name;
   const hasEmptyPot=(panel==='move' || (paired && inspectionPart==='plant')) && allGardenViews(graduates).some(view=>placesFor(view).some(spot=>canRepotAt(plant,slotFor(view,spot))));
@@ -715,6 +717,14 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     if(pending.current || !paired)return;
     setCarry({id:itemPlant.id,from:item.slot,sourceKey:destinationKey(plant,item.slot),confirmed:true,repot});
     setPanel(null);setNotice('');focusDestination();
+  }
+  async function waterInspectedPlant(){
+    if(!soil?.due || pending.current)return;
+    const {id,slot,name}=inspectedResident;
+    setNotice('');
+    if(await change(p=>waterGardenPlant(p,id,slot,plantClock())) && mounted.current){
+      setNotice('Watered '+name+'.');
+    }
   }
   const available=active && !globalMenuOpen;
   const guidingPot=Boolean(starterPurchase.current && shopMove);
@@ -746,7 +756,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
         else inspect(e.clientX,e.clientY);
       }}>
       <div className="room-strip" style={{'--rooms':inGreenhouse?1:count+passage}}>
-        {Object.keys(potted).map(k=><RoomView stage={stage} key={inGreenhouse?GREENHOUSE:k} frameIndex={frameStart(+k)} index={inGreenhouse?GREENHOUSE:+k} onDoor={guidingPot?null:passDoor} onScreen={detailScale>0 && +k>=visible[0] && +k<=visible[1]} running={active && !gardenTour} ambient={backdropVisible || guidingPot || Boolean(gardenTour)} worldHeight={worldHeight} detailScale={detailScale} crop={focusCrops?.[k]} plants={potted[k]} hour={hour}
+        {Object.keys(potted).map(k=><RoomView stage={stage} key={inGreenhouse?GREENHOUSE:k} frameIndex={frameStart(+k)} index={inGreenhouse?GREENHOUSE:+k} onDoor={guidingPot?null:passDoor} onScreen={detailScale>0 && +k>=visible[0] && +k<=visible[1]} running={active && !gardenTour} ambient={backdropVisible || guidingPot || Boolean(gardenTour)} worldHeight={worldHeight} detailScale={detailScale} crop={focusCrops?.[k]} plants={potted[k]} hour={hour} now={now}
           garden={plant} playingItemId={playingRecordId} shopItems={sceneItems} shopMove={shopMove} inspectItem={inspectItem} panelOpen={Boolean(panel || globalMenuOpen)} openKeepsake={openKeepsake} jarProgress={jarProgress} leafCount={plant.book.length} placing={placing} busy={busy} carry={carry} hoverPlacement={hoverPlacement} dragging={Boolean(ghost)} selected={dropOver??slot} choose={choose} cat={cat?.index===+k?cat:null} petCat={onCat}/>)}
       </div>
     </div></div>
@@ -791,7 +801,11 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     </div>
     <GardenRecord active={recordActive} musicVolume={musicVolume} playing={Boolean(playingRecordId)} onPlayingChange={()=>onSelectRecord(null)}/>
     {available && panel && inspectTarget.current && <GardenInspection title={panelTitle[panel]}
-      location={inspectLocation!=null?placeName(inspectLocation):null} close={panel==='move'?cancelCarry:closePanel}>
+      location={inspectLocation!=null?placeName(inspectLocation):null} close={panel==='move'?cancelCarry:closePanel} waterLevel={soil?.percent}>
+      {soil && <button type="button" className="inspection-water" disabled={busy || !soil.due} onClick={waterInspectedPlant}>
+        <Droplet size={18} aria-hidden="true"/>Water plant
+      </button>}
+      {soil && notice && <p role="status">{notice}</p>}
       {panel==='move' && source && <div className="menu-items">
         <button onClick={()=>confirmMove()}>{sourcePot?'Move with pot':'Move plant'}</button>
         <button disabled={!hasEmptyPot} onClick={()=>confirmMove(true)}>Repot into another pot</button>
@@ -823,7 +837,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
         {paired && <p>{plantName} stays here.</p>}
         {item.sku==='record' && item.slot!==null && <RecordControls soundEnabled={musicVolume > 0} playing={playingRecordId===item.id} onPlayingChange={yes=>onSelectRecord(yes?item.id:null)}/>}
       </ShopItemDetail>}
-      {panel==='item' && notice && <p role="status">{notice}</p>}
+      {panel==='item' && !soil && notice && <p role="status">{notice}</p>}
       {['jar','book'].includes(panel) && <><GardenKeepsakes key={panel} kind={panel} plant={plant} now={now} act={useKeepsake} openJar={()=>openKeepsake('jar')} busy={busy}/>{notice && <p role="status">{notice}</p>}</>}
     </GardenInspection>}
     {available && ['book','jar'].includes(panel) && !inspectTarget.current && <GardenDialog page={'garden-'+panel} title={panelTitle[panel]} close={closePanel}>

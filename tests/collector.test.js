@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {growthOrder,newPlant,wake,care,company,graduate,chooseSeed,replant,moodOf,earnedAt,readPlant,HOUR as H,DAY,WEEK} from '../src/game.js';
+import {growthOrder,newPlant,wake,care,company,graduate,chooseSeed,replant,moodOf,earnedAt,readPlant,gardenSoil,waterGardenPlant,relocateGraduate,HOUR as H,DAY,WEEK} from '../src/game.js';
 import {loadSnapshot,SaveIssue} from '../src/gardenStore.js';
 import {reminderSchedule} from '../src/reminderSchedule.js';
 const sprout=()=>wake(care(newPlant(0),'water',0),H);
@@ -9,6 +9,28 @@ test('save recovery retains corrupt bytes and rejects a newer version',()=>{
   for(const input of ['{"version":',JSON.stringify({...newPlant(),version:5})]){
     assert.throws(()=>loadSnapshot(input),error=>error instanceof SaveIssue && error.raw===input);
   }
+});
+test('placed plants dry on their own 24-hour cycle and keep the last drink across moves and saves',()=>{
+  const placedAt=10*H;
+  const resident={id:'resident',name:'Garden Monstera',species:'monstera',generation:1,
+    plantedAt:0,movedAt:placedAt,slot:'0/window-middle'};
+  const plant={...newPlant(placedAt),graduates:[resident]};
+  assert.deepEqual(gardenSoil(resident,placedAt),{percent:100,due:false});
+  assert.deepEqual(gardenSoil(resident,placedAt+12*H),{percent:50,due:false});
+  assert.deepEqual(gardenSoil(resident,placedAt+DAY-1),{percent:1,due:false});
+  assert.deepEqual(gardenSoil(resident,placedAt+DAY),{percent:0,due:true});
+  assert.equal(waterGardenPlant(plant,resident.id,resident.slot,placedAt+12*H),plant);
+  const late=placedAt+30*DAY;
+  const moved=relocateGraduate(plant,resident.id,resident.slot,'greenhouse/back-0-0');
+  assert.equal(resident.movedAt,moved.graduates[0].movedAt);
+  assert.equal(waterGardenPlant(moved,resident.id,resident.slot,late),moved);
+  const watered=waterGardenPlant(moved,resident.id,'greenhouse/back-0-0',late);
+  assert.equal(waterGardenPlant(watered,resident.id,'greenhouse/back-0-0',late),watered);
+  assert.equal(watered.lastDrink,plant.lastDrink);
+  assert.equal(watered.gardenLife,plant.gardenLife);
+  const reopened=loadSnapshot(JSON.stringify(watered),late+12*H);
+  assert.deepEqual(gardenSoil(reopened.graduates[0],late+12*H),{percent:50,due:false});
+  assert.deepEqual(gardenSoil(reopened.graduates[0],late+DAY),{percent:0,due:true});
 });
 test('company from words or play is independent of physical care and growth',()=>{
   let p=sprout();const hydrated=p.lastDrink, light=p.litAt, food=p.fedAt;

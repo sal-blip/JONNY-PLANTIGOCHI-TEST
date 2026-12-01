@@ -78,6 +78,12 @@ with sync_playwright() as pw:
     still=pixels(0)
     page.wait_for_timeout(550)
     assert pixels(0)==still
+    expect(page.locator('[data-water-plant="bench-0"]')).to_be_visible()
+    page.locator('[data-slot="greenhouse/back-0-0"][data-occupied]').tap()
+    taps(page,'Water plant')
+    expect(page.get_by_role('meter',name='Water reservoir')).to_have_attribute('aria-valuenow','100')
+    taps(page,'Close menu')
+    expect(page.locator('[data-water-plant="bench-0"]')).to_have_count(0)
     taps(page,'Plant studio')
     bounds=door.bounding_box()
     assert 0<bounds['x']<width-bounds['width']-30,bounds
@@ -93,6 +99,7 @@ with sync_playwright() as pw:
     taps(page,'Place at Studio stool','Place here')
     saved=page.evaluate(READ_PLANT)
     assert saved['gardenLife']['balance']==170
+    assert saved['graduates'][0]['soilWateredAt'] > saved['graduates'][0]['movedAt']
     assert next(i['slot'] for i in saved['gardenLife']['items'] if i['sku']=='neko')=='1/stool'
     taps(page,'Enter greenhouse','Open iSEED','Share')
     expect(page.get_by_role('heading',name='Greenhouse')).to_be_visible()
@@ -107,4 +114,4 @@ with sync_playwright() as pw:
         expect(page.get_by_role('button',name='Plant studio',exact=True)).to_be_visible()
         expect(page.locator('.greenhouse-curtain')).to_be_hidden()
         capture('greenhouse-night')
-    print('Passed greenhouse entry, return, bench placement, reload, cross-door move and camera.')
+    print('Passed greenhouse entry, return, bench placement, watering, reload, cross-door move and camera.')
