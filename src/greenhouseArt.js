@@ -63,6 +63,7 @@ export function drawShoji(ctx,{p},opening,greenhouseView){
 
 function bench({r,l,p},b){
   const [x,y]=b.a,[u,v]=b.b,half=b.halfWidth;
+  p([x+2,y+half,u,y+half,u+1,y+half+5,x+3,y+half+5],'rgba(49,58,45,.13)');
   for(const t of [.09,.50,.92]){
     const fx=Math.round(x+(u-x)*t),fy=Math.round(y+(v-y)*t);
     r(fx,fy+2,3,13,'#4b5650');l(fx+1,fy+11,fx+8,fy+4,'#697566');
@@ -94,6 +95,11 @@ function wrapBench({r,l,p},back,left){
     p([...a,...b,b[0],b[1]+3,a[0],a[1]+3],color);
   }
   const outside=wrap(0),inside=wrap(1);
+  // Wall-mounted treads cast a short return immediately under each front lip.
+  for(let i=1;i<inside.length;i++){
+    const [x,y]=inside[i-1],[u,v]=inside[i];
+    p([x,y+2,u,v+2,u,v+6,x,y+6],'rgba(47,56,42,.13)');
+  }
   for(const x of [108,164,236,292]){
     const y=inside[1][1];
     r(x,y+2,3,12,'#4b5650');l(x+1,y+10,x+7,y+4,'#697566');

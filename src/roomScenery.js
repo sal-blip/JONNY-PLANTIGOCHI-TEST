@@ -1,5 +1,5 @@
 import {drawGlasshouse,drawShoji} from './greenhouseArt.js';
-import {frontEntryWidth,paintEntryWall,paintOakDoor} from './frontEntryArt.js';
+import {entryArtScale,frontEntryWidth,paintEntryWall,paintOakDoor} from './frontEntryArt.js';
 import {GREENHOUSE} from './greenhouseLayout.js';
 import {placesFor} from './gardenLayout.js';
 export {placesFor} from './gardenLayout.js';
@@ -232,22 +232,38 @@ export function drawStudioPassage(canvas,light,above,opening=0,greenhouseView=nu
   ctx.restore();
 }
 
+// The room geometry stays in garden units. Rasterize just the new joinery,
+// metalwork and glass on a finer grid so hinge motion and bevels stay crisp.
+function entryDetailBrush(ctx,light){
+  const scale=entryArtScale;
+  const pixels=tools({
+    set fillStyle(color){ctx.fillStyle=color;},
+    fillRect(x,y,w,h){ctx.fillRect(x/scale,y/scale,w/scale,h/scale);}
+  },palette(light.day,light.warmth));
+  return {
+    r:(x,y,w,h,c)=>pixels.r(x*scale,y*scale,w*scale,h*scale,c),
+    l:(x,y,u,v,c,n=1)=>pixels.l(x*scale,y*scale,u*scale,v*scale,c,Math.max(1,Math.round(n*scale))),
+    o:(x,y,rx,ry,c)=>pixels.o(x*scale,y*scale,rx*scale,ry*scale,c),
+    p:(coords,c)=>pixels.p(coords.map(value=>value*scale),c)
+  };
+}
+
 export function drawFrontEntry(canvas,light,above){
   const ctx=canvas.getContext('2d'),b=tools(ctx,palette(light.day,light.warmth));
-  ctx.save();ctx.translate(frontEntryWidth,above);
-  paintPlanes(ctx,-frontEntryWidth,light,above,canvas.height-BASE_HEIGHT-above);
+  ctx.save();ctx.scale(entryArtScale,entryArtScale);ctx.translate(frontEntryWidth,above);
+  paintPlanes(ctx,-frontEntryWidth,light,above,canvas.height/entryArtScale-BASE_HEIGHT-above);
   structure(ctx,b,light.day,light.warmth,light.hour,-frontEntryWidth);
   ctx.translate(-frontEntryWidth,0);
   for(let i=0;i<90;i++){
     b.r(122+hash(i*3)%126,35+hash(i*7+3)%131,1+hash(i+7)%3,1,i%4===0?'#eee1c2':'#e2d2af');
   }
-  paintEntryWall(ctx,b,light);
+  paintEntryWall(ctx,entryDetailBrush(ctx,light),light);
   ctx.restore();
 }
 
 const entryViews=new WeakMap();
 export function drawFrontDoor(canvas,light,above,opening){
-  const ctx=canvas.getContext('2d'),b=tools(ctx,palette(light.day,light.warmth));
+  const ctx=canvas.getContext('2d');
   let woods;
   if(opening>0){
     const cached=entryViews.get(canvas);
@@ -262,8 +278,8 @@ export function drawFrontDoor(canvas,light,above,opening){
     }
   }
   ctx.clearRect(0,0,canvas.width,canvas.height);
-  ctx.save();ctx.translate(0,above);
-  paintOakDoor(ctx,b,opening,woods);
+  ctx.save();ctx.scale(entryArtScale,entryArtScale);ctx.translate(0,above);
+  paintOakDoor(ctx,entryDetailBrush(ctx,light),opening,woods);
   ctx.restore();
 }
 
@@ -582,9 +598,16 @@ function paperStack(b,x,y,w,colors) {
     b.r(x+i%2,y-i*3,w-i%3,3,colors[i]);b.r(x+1+i%2,y+1-i*3,w-2-i%3,1,'#dfcfa8');b.r(x+w-5,y-i*3,2,2,'#ab8270');
   }
 }
+// A short contact shadow belongs on the receiving surface, directly under the
+// weight-bearing edge. The broader cast is drawn first so rug and board grain show through.
+function footContact(b,x,y,radius){
+  b.o(x,y,radius,1,'rgba(50,40,35,.21)');
+}
 function bookcase(b) {
   const {r,p,l}=b;const x=10,y=49,w=84,bottom=224;
-  p([x+6,y+5,x+w+10,y+9,x+w+10,bottom+4,x+9,bottom+4],'#a98f72');
+  p([x+6,y+5,x+w+9,y+5,x+w+9,bottom-2,x+w+5,bottom+2,x+6,bottom+2],'rgba(59,44,35,.14)');
+  p([x+4,bottom-4,x+w+4,bottom-6,x+w,bottom+4,x+1,bottom+5],'rgba(59,44,35,.13)');
+  for(const xx of [x+6,x+w-6])footContact(b,xx,bottom+5,4);
   // Visible right return and slatted dark cedar back make the open spaces deep.
   p([x+w-1,y+2,x+w+6,y-3,x+w+6,bottom-6,x+w-1,bottom+2],wood.shade);
   p([x-1,y,x+4,y-5,x+w+6,y-5,x+w+1,y],wood.gold);
@@ -842,7 +865,9 @@ function sofa(b) {
     windowEdge(112,115,196,27,wood.bevel);
     timberPair(113,114,198,2,wood.shade);windowEdge(113,114,198,1,wood.lit);
   }
-  o(center,224,93,6,'rgba(54,43,37,.19)');
+  o(center,221,94,5,'rgba(54,43,37,.15)');
+  o(center,223,78,3,'rgba(54,43,37,.09)');
+  for(const x of [114,296])footContact(b,x,229,4);
   backFrame();
   rearPosts();
   // The low load-bearing rail spans the three bays and meets both front stiles.
@@ -932,8 +957,8 @@ function lamp(ctx,b,raw,day) {
   }
 
   // Turned walnut foot. The face and pierced center use the same axis as the spindle.
-  o(x+4,221,15,3,'rgba(67,46,42,.16)');
-  o(x+2,221,11,2,'rgba(56,39,34,.22)');
+  o(x+3,220,14,2,'rgba(67,46,42,.14)');
+  footContact(b,x,221,9);
   o(x,219,12,3,'#51433b');
   span(217,12,2,'#675044');
   o(x,217,12,3,'#906849');
@@ -985,11 +1010,8 @@ function coffee(b){
 
   // Both end frames are stamped from the same native cuts. The coordinates
   // reflect exactly across x194.5. Each shoulder sits against the slab apron.
-  p([136,259,246,259,261,274,260,277,249,279,140,278,130,275],'rgba(75,50,43,.16)');
-  for(const [center,facing] of [[141,1],[248,-1]]){
-    const cast=[-8,276,0,265,9,264,11,266,5,278,3,280,-7,280];
-    p(cast.map((n,i)=>i%2?n:center+facing*n+2),'rgba(66,45,38,.19)');
-  }
+  p([137,265,248,264,258,274,247,278,139,278,131,275],'rgba(75,50,43,.13)');
+  for(const x of [139,250])footContact(b,x,281,8);
 
   const trestle=[
     '..DDDDDDDDDDDDDDDDDD...',
@@ -1085,7 +1107,9 @@ function coffee(b){
 
 function cabinet(b,x,y,w,h){
   const {r,l,p}=b;
-  p([x+3,y+3,x+w+5,y+4,x+w+4,y+h+3,x+3,y+h+3],'#987d63');
+  p([x+3,y+3,x+w+6,y+4,x+w+5,y+h+1,x+3,y+h+1],'rgba(59,45,36,.14)');
+  p([x+5,y+h-1,x+w+4,y+h-2,x+w-3,y+h+5,x+3,y+h+5],'rgba(62,46,38,.12)');
+  for(const xx of [x+5,x+w-6])footContact(b,xx,y+h+6,4);
   r(x,y,w,h,wood.dark);r(x+3,y+3,w-6,h-6,'#ab805b');
   p([x+w-2,y+1,x+w+4,y-3,x+w+4,y+h-4,x+w-2,y+h],wood.shade);
   for(let j=0;j<2;j++){
@@ -1108,7 +1132,7 @@ function cabinet(b,x,y,w,h){
 function studioShelves(b) {
   const {r,p,l}=b;
   for(const [x,y,w] of [[417,82,77],[421,131,78]]){
-    r(x+4,y+6,w-1,3,'#c2ab89');
+    p([x+1,y+4,x+w+2,y+3,x+w+4,y+7,x+3,y+8],'rgba(65,47,36,.15)');
     for(const [bx,dir] of [[x+4,1],[x+w-7,-1]]){
       r(bx,y+3,3,14,'#7c6953');l(bx+1,y+15,bx+1+dir*8,y+5,'#9a8060',2);
       l(bx+1,y+14,bx+1+dir*8,y+5,'#c6a073');
@@ -1128,7 +1152,10 @@ function studioShelves(b) {
 }
 function studioDesk(b) {
   const {r,p,l,o}=b;
-  o(600,233,85,6,'#a08365');
+  p([525,221,679,219,684,224,671,231,510,231,514,227],'rgba(63,47,38,.12)');
+  for(const x of [513,664]){
+    footContact(b,x+1,231,4);footContact(b,x+18,223,3);
+  }
   // The underside, solid trestle joinery and box drawers show the workstation's depth.
   // Two trestles each have a rear foot above the front contact line.
   for(const x of [513,664]){
@@ -1162,7 +1189,8 @@ function studioDesk(b) {
   r(664,174,12,1,'#c6cfac');l(666,175,667,179,'#b4caba');r(668,182,5,1,'#8d7257');
   // The rear foot lands higher. Both front legs use the same taper and splay.
   const sx=603,sy=220;
-  o(sx,246,18,3,'#9b8063');
+  o(sx+1,243,15,3,'rgba(62,46,38,.14)');
+  for(const x of [sx-14,sx+14])footContact(b,x,246,2);
   r(sx-2,sy,5,21,'#795b47');r(sx-1,sy+3,2,16,'#9e7757');
   l(sx-12,sy+18,sx,sy+12,'#8c684e',2);
   l(sx,sy+12,sx+12,sy+18,'#8c684e',2);

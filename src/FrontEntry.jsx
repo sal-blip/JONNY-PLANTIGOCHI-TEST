@@ -1,5 +1,5 @@
 import React,{useLayoutEffect,useRef} from 'react';
-import {frontDoorTarget,frontEntryWidth} from './frontEntryArt.js';
+import {entryArtScale,frontDoorTarget,frontEntryWidth} from './frontEntryArt.js';
 import {drawFrontDoor,drawFrontEntry} from './roomScenery.js';
 import {ROOM_WIDTH,roomCeilingHeight,roomLight} from './roomArt.js';
 
@@ -34,8 +34,8 @@ export default function FrontEntry({worldHeight,hour,visible,active,open,toggle}
   return <div className="front-entry" role="group" aria-label="Front entryway"
     data-front-entry="" inert={!active?'':undefined} aria-hidden={!active || undefined}
     style={{width:'calc(var(--room-width) * '+frontEntryWidth/ROOM_WIDTH+')'}}>
-    <canvas ref={room} width={frontEntryWidth} height={worldHeight} aria-hidden="true"/>
-    <canvas ref={door} className="front-door-art" width={frontEntryWidth} height={worldHeight} aria-hidden="true"/>
+    <canvas ref={room} width={frontEntryWidth*entryArtScale} height={worldHeight*entryArtScale} aria-hidden="true"/>
+    <canvas ref={door} className="front-door-art" width={frontEntryWidth*entryArtScale} height={worldHeight*entryArtScale} aria-hidden="true"/>
     <button type="button" className="front-door-target" data-front-door="" data-scene-object=""
       aria-label="Oak front door" aria-expanded={open} title={open?'Close front door':'Open front door'} disabled={!active}
       style={{left:100*left/frontEntryWidth+'%',width:100*(right-left)/frontEntryWidth+'%',
