@@ -87,7 +87,7 @@ export function ShopItemDetail({item,move,store,savePhoto,busy,inRoom=false,potO
 }
 const kindLabel={pot:'Individual pot',frame:'Personal photo',plant:'Grown garden plant',decor:'Room decoration'};
 
-function ShopPreview({sku,plant,busy,notice,onBack,onBuy,onWishlist}){
+function ShopPreview({sku,plant,busy,notice,onBack,onBuy,onWishlist,ordered,visitDoor}){
   const dialog=useRef(null);
   const wished=shopWishlist(plant).includes(sku);
   const product=catalog[sku],price=itemPrice(plant,sku),balance=lifeOf(plant).balance;
@@ -99,10 +99,16 @@ function ShopPreview({sku,plant,busy,notice,onBack,onBuy,onWishlist}){
   return <dialog ref={dialog} className="shop-look" aria-labelledby="shop-look-name"
     onCancel={event=>{event.preventDefault();if(!busy)onBack();}}>
     <div className="shop-look-body">
-      <ItemArt sku={sku} large zoom={3}/>
+      {ordered?<><img className="shop-parcel-art" src="/art/deliveries/jonnyponics-air.png" alt="JonnyPonicsAir parcel"/>
+        <h2 id="shop-look-name">Delivery for you</h2>
+        <p>Your {product.name} is at the front door.</p>
+        <div className="shop-look-actions"><button type="button" onClick={onBack}>Keep shopping</button>
+          <button type="button" onClick={visitDoor}>Go to front door</button></div>
+      </>:<><ItemArt sku={sku} large zoom={3}/>
       <p className="shop-look-kind">{kindLabel[product.kind]}</p>
       <h2 id="shop-look-name">{product.name}</h2>
       <p className="shop-look-price"><img src="/art/iseed-coin.png" width="19" height="19" alt=""/>{price} Garden Coins</p>
+      {product.kind==='plant' && <p>Delivered to your front door.</p>}
       {balance<price && <p>You need {price-balance} more coins.</p>}
       {!plant.tutorial && <button type="button" className="shop-wishlist"
         aria-pressed={wished} disabled={busy} onClick={()=>onWishlist(sku,!wished)}>{wished?'Saved to wishlist':'Save to wishlist'}</button>}
@@ -110,16 +116,20 @@ function ShopPreview({sku,plant,busy,notice,onBack,onBuy,onWishlist}){
       <div className="shop-look-actions">
         <button type="button" autoFocus disabled={busy} onClick={onBack}>Back</button>
         <button type="button" disabled={busy || balance<price || Boolean(plant.tutorial && (plant.tutorial.step!=='pot' || sku!=='terra'))} onClick={onBuy}>Buy</button>
-      </div>
+      </div></>}
     </div>
   </dialog>;
 }
-export default function GardenShop({plant,homePlant,onPlace,inspect,initialTab='shop',onTabChange,busy,notice,clearNotice,raised,onWishlist}){
+export default function GardenShop({plant,homePlant,onPlace,visitDoor,inspect,initialTab='shop',onTabChange,busy,notice,clearNotice,raised,onWishlist}){
   const tab=initialTab;
   const [compare,setCompare]=useState(false),[previewSku,setPreviewSku]=useState(null);
-  function preview(sku){clearNotice();setPreviewSku(sku);}
+  const [ordered,setOrdered]=useState(false);
+  function preview(sku){clearNotice();setOrdered(false);setPreviewSku(sku);}
   async function buy(){
-    if(await onPlace({sku:previewSku,id:crypto.randomUUID(),buy:true}))setPreviewSku(null);
+    if(await onPlace({sku:previewSku,id:crypto.randomUUID(),buy:true})){
+      if(catalog[previewSku].kind==='plant')setOrdered(true);
+      else setPreviewSku(null);
+    }
   }
   function openTab(id){
     clearNotice();setPreviewSku(null);onTabChange(id);
@@ -160,12 +170,12 @@ export default function GardenShop({plant,homePlant,onPlace,inspect,initialTab='
     </div>:
       <div className="shop-list">{plant.waitingPlants?.map(item=><button key={item.id} disabled={!canHomePlant(plant,item.id)}
         onClick={()=>homePlant(item.id)}><ItemArt sku={item.species}/><span>{item.id===plant.id?plant.name:item.name}
-          <small>{item.source==='shop'?'Daily spin prize':toyVarietyName(item.species)} · {canHomePlant(plant,item.id)?'Choose a garden spot':'Treat fungus first'}</small></span><ChevronRight size={16}/></button>)}
+          <small>{item.delivered?'Delivered plant':item.source==='shop'?'Daily spin prize':toyVarietyName(item.species)} · {canHomePlant(plant,item.id)?'Choose a garden spot':'Treat fungus first'}</small></span><ChevronRight size={16}/></button>)}
         {g.items.map(item=><button key={item.id} onClick={()=>inspect(item)}><ItemArt sku={item.sku} photo={item.photo}/>
         <span>{catalog[item.sku].name}<small>{item.slot===null?'In inventory':'In the room'}</small></span><ChevronRight size={16}/></button>)}
         {!g.items.length && !plant.waitingPlants?.length && <p><ShoppingBag size={16}/> Your pots and decorations will appear here.</p>}
         {plant.graduates.some(p=>p.source==='shop') && <p>Purchased plants live in their garden spots.</p>}</div>}
-    {previewSku && tab!=='bag' && raised && <ShopPreview sku={previewSku} plant={plant} busy={busy} notice={notice} onBack={()=>preview(null)} onBuy={buy} onWishlist={onWishlist}/>}
+    {previewSku && tab!=='bag' && raised && <ShopPreview sku={previewSku} plant={plant} busy={busy} notice={notice} onBack={()=>preview(null)} onBuy={buy} ordered={ordered} visitDoor={()=>{preview(null);visitDoor();}} onWishlist={onWishlist}/>}
     <p className="garden-footnote">Visit Daily rewards to see your seven-day coin calendar. Healthy watering earns 2 up to three times a day. Game wins earn 3 up to five times a day.</p>
   </div>;
 }

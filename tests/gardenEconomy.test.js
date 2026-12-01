@@ -1,14 +1,42 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {care,graduate,HOUR,newPlant,readPlant,relocateGraduate,replant,wake,WEEK} from '../src/game.js';
-import {addRealPlant,itemSlotsFor,canSetItem,catalog,checkIn,destinationKey,earnWin,fitsBackupChange,framePhoto,lifeOf,placeItem,removeNote,saveNote,setWishlistItem,shopWishlist,storeItem,validGardenLife} from '../src/gardenEconomy.js';
+import {collectPlantDelivery,orderPlant,addRealPlant,itemSlotsFor,canSetItem,catalog,checkIn,destinationKey,earnWin,fitsBackupChange,framePhoto,lifeOf,placeItem,removeNote,saveNote,setWishlistItem,shopWishlist,storeItem,validGardenLife} from '../src/gardenEconomy.js';
 import {packGardenBackup,prepareRestoredGarden,readGardenBackup} from '../src/gardenBackup.js';
 import {backupLimit} from '../src/gardenScenes.js';
 
 const morning=new Date(2026,0,18,8).getTime();
 const later=new Date(2026,0,19,0,1).getTime();
 const seed=()=>newPlant(morning,'Aki');
-const buy=(p,sku,id,slot)=>placeItem(p,{sku,id,slot,buy:true,expected:destinationKey(p,slot)},morning);
+function buy(p,sku,id,slot){
+  if(catalog[sku].kind!=='plant')return placeItem(p,{sku,id,slot,buy:true,expected:destinationKey(p,slot)},morning);
+  if(!canSetItem(p,sku,slot))return p;
+  const ordered=orderPlant(p,sku,id,morning);
+  return p===ordered?p:graduate(collectPlantDelivery(ordered,id),id,slot,morning);
+}
+test('paid parcels survive backup, queue in order and grant a plant exactly once',async()=>{
+  const start=checkIn(seed(),morning),sku='snake-plant';
+  const funded={...start,gardenLife:{...start.gardenLife,balance:200}};
+  assert.equal(orderPlant(start,sku,'one',morning),start);
+  assert.equal(orderPlant(funded,'terra','one',morning),funded);
+  let p=orderPlant(funded,sku,'one',morning);
+  assert.equal(orderPlant(p,sku,'one',morning),p);
+  p=orderPlant(p,sku,'two',morning);
+  const {blob}=packGardenBackup(JSON.stringify(p),new Map());
+  p=(await prepareRestoredGarden(await readGardenBackup(blob),morning)).plant;
+  assert.equal(lifeOf(p).balance,0);
+  assert.equal(collectPlantDelivery(p,'two'),p);
+  p=collectPlantDelivery(p,'one');
+  assert.equal(collectPlantDelivery(p,'one'),p);
+  p=collectPlantDelivery(p,'two');
+  assert.equal(p.waitingPlants.length,2);
+  assert.deepEqual(lifeOf(p).deliveries,[]);
+  p=graduate(p,'one',0,morning);
+  assert.equal(p.graduates[0].id,'one');
+  assert.equal(p.waitingPlants[0].id,'two');
+  assert.equal(lifeOf(p).balance,0);
+  assert.deepEqual(readPlant(JSON.stringify(p),morning),p);
+});
 test('the shop wishlist carries old plant selections forward and saves several kinds of items',()=>{
   const start=checkIn(seed(),morning);
   const legacy={...start,gardenLife:{...start.gardenLife,wishlist:['snake-plant']}};

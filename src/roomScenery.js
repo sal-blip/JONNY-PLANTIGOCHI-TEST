@@ -262,7 +262,7 @@ export function drawFrontEntry(canvas,light,above){
 }
 
 const entryViews=new WeakMap();
-export function drawFrontDoor(canvas,light,above,opening){
+export function drawFrontDoor(canvas,light,above,opening,parcel){
   const ctx=canvas.getContext('2d');
   let woods;
   if(opening>0){
@@ -279,7 +279,7 @@ export function drawFrontDoor(canvas,light,above,opening){
   }
   ctx.clearRect(0,0,canvas.width,canvas.height);
   ctx.save();ctx.scale(entryArtScale,entryArtScale);ctx.translate(0,above);
-  paintOakDoor(ctx,entryDetailBrush(ctx,light),opening,woods);
+  paintOakDoor(ctx,entryDetailBrush(ctx,light),opening,woods,parcel,light.day);
   ctx.restore();
 }
 

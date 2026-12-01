@@ -231,6 +231,10 @@ export function validGardenLife(plant) {
   if(!validWishlist(g.wishlist) || !validWishlist(g.wishlistItems))return false;
   if(g.growthDays!==undefined && !integer(g.growthDays))return false;
   if(![g.items,g.events,g.plants,g.notes].every(list=>Array.isArray(list) && list.every(i=>i && validId(i.id)) && unique(list)))return false;
+  if(g.deliveries!==undefined && (!Array.isArray(g.deliveries) ||
+    !g.deliveries.every(parcel=>parcel && validId(parcel.id) && parcel.id.length<=100 &&
+      catalog[parcel.sku]?.kind==='plant' && integer(parcel.orderedAt) && !hasPlantId(plant,parcel.id)) ||
+    !unique(g.deliveries)))return false;
   const placed=new Set();
   for(const item of g.items){
     const kind=catalog[item.sku]?.kind;
@@ -279,20 +283,33 @@ export function canRepotAt(plant,slot) {
 export function destinationKey(plant,slot) {
   return JSON.stringify([plant.graduates.find(g=>g.slot===slot)?.id,lifeOf(plant).items.find(i=>i.slot===slot)?.id]);
 }
+function hasPlantId(plant,id){
+  return id===plant.id || plant.graduates.some(p=>p.id===id) || plant.waitingPlants?.some(p=>p.id===id);
+}
+export function orderPlant(plant,sku,id,time){
+  const g=lifeOf(plant),parcels=g.deliveries ?? [];
+  if(plant.tutorial || !activeShopSku(sku) || catalog[sku].kind!=='plant' ||
+    !validId(id) || id.length>100 || !integer(time) || g.balance<itemPrice(plant,sku) ||
+    hasPlantId(plant,id) || parcels.some(parcel=>parcel.id===id))return plant;
+  return update({...plant,version:4},{balance:g.balance-itemPrice(plant,sku),deliveries:[...parcels,{id,sku,orderedAt:time}]});
+}
+export function collectPlantDelivery(plant,id){
+  const g=lifeOf(plant),parcel=g.deliveries?.[0];
+  if(!parcel || parcel.id!==id || hasPlantId(plant,id))return plant;
+  const resident={id,source:'shop',delivered:true,species:parcel.sku,name:catalog[parcel.sku].name,
+    generation:1,plantedAt:parcel.orderedAt};
+  return update({...plant,waitingPlants:[...(plant.waitingPlants ?? []),resident]},
+    {deliveries:g.deliveries.slice(1)});
+}
 export function itemPrice(plant,sku){return plant.tutorial?.step==='pot' && sku==='terra'?12:catalog[sku].price;}
 export function placeItem(plant,{id,sku,from,buy,slot,expected},time) {
   const g=lifeOf(plant), product=catalog[sku], existing=g.items.find(i=>i.id===id);
-  if(!product || !validId(id) || !canSetItem(plant,sku,slot,buy?null:from) || destinationKey(plant,slot)!==expected)return plant;
+  if(!product || product.kind==='plant' || !validId(id) || !canSetItem(plant,sku,slot,buy?null:from) || destinationKey(plant,slot)!==expected)return plant;
   if(buy && product.retired)return plant;
   if(buy && plant.tutorial && (plant.tutorial.step!=='pot' || sku!=='terra'))return plant;
   if(buy && (g.balance<itemPrice(plant,sku) || existing || plant.graduates.some(p=>p.id===id)))return plant;
   if(!buy && (!existing || existing.sku!==sku || existing.slot!==from || from===slot))return plant;
   const balance=g.balance-(buy?itemPrice(plant,sku):0);
-  if(product.kind==='plant'){
-    const resident={id,source:'shop',species:sku,name:product.name,slot,plantedAt:time,movedAt:time,generation:1};
-    plant=update({...plant,version:4,graduates:[...plant.graduates,resident]},{balance});
-    return milestone(plant,'bought',product.name+' came home from the shop.',time,id);
-  }
   if(buy && plant.tutorial)plant={...plant,tutorial:{...plant.tutorial,step:'return'}};
   const otherSlot=buy?null:existing.slot;
   const items=g.items.filter(i=>i.id!==id).map(i=>i.slot===slot?{...i,slot:otherSlot}:i);

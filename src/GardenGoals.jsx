@@ -52,7 +52,7 @@ export default function GardenGoals({plant,now,pendingRewards,onRewards,onShop,o
   const placedPot=wallet.firstPotPlaced || wallet.items.some(item=>catalog[item.sku]?.kind==='pot' && item.slot!==null);
   const wishlist=shopWishlist(plant);
   const owned=new Set([...plant.graduates,...(plant.waitingPlants ?? [])].filter(item=>item.source==='shop').map(item=>item.species));
-  for(const item of wallet.items)owned.add(item.sku);
+  for(const item of [...wallet.items,...(wallet.deliveries ?? [])])owned.add(item.sku);
   const openWishes=wishlist.filter(sku=>!owned.has(sku));
   const fulfilledWishes=wishlist.filter(sku=>owned.has(sku));
   const hasCompleted=placedPot || latestEntry || completedTarget || fulfilledWishes.length>0;

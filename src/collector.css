@@ -180,3 +180,10 @@
 .greenhouse-curtain{position:absolute;inset:0;z-index:5;background:#090d0b;touch-action:none}
 .greenhouse-exit{position:absolute;top:calc(max(16px,env(safe-area-inset-top)) + 50px);left:var(--hud-side-left);z-index:1;display:inline-flex;align-items:center;gap:3px;min-height:40px;padding:5px 12px 5px 6px;border:1px solid #dce5c98c;border-radius:24px;background:#2c3f36e8;color:#fffbe9;font:600 14px var(--display)}
 .greenhouse-exit svg{width:17px;height:17px}
+
+.parcel-target{position:absolute;min-width:44px;min-height:44px;transform:translate(-50%,-50%);padding:0;border:0;background:transparent;cursor:pointer}
+.parcel-target:focus-visible,.mail-marker:focus-visible{outline:2px solid #fff3cd;outline-offset:2px;border-radius:6px}
+.mail-marker{position:absolute;left:max(6px,env(safe-area-inset-left));top:48%;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;background:transparent;cursor:pointer;pointer-events:auto}
+.mail-marker svg{filter:drop-shadow(0 1px 2px #463b3655)}
+@media(prefers-reduced-motion:no-preference){.mail-marker svg{animation:room-water-float 2.5s ease-in-out infinite}}
+.shop-parcel-art{width:min(48%,160px);height:auto;image-rendering:pixelated;margin:0 auto}

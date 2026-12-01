@@ -13,6 +13,7 @@ function panel(p,point,left,top,right,bottom,color){
   p([...point(left,top),...point(right,top),...point(right,bottom),...point(left,bottom)],color);
 }
 
+export const parcelBounds={x:36,y:175,size:46};
 export const frontDoorTarget={left:8,right:141,openRight:166,top:27,bottom:249};
 
 function hangingLandscape({r,p,l,o}){
@@ -130,7 +131,7 @@ export function paintEntryWall(ctx,{r,l,p,o},light){
 
 }
 
-export function paintOakDoor(ctx,{r,l,p},opening,woods){
+export function paintOakDoor(ctx,{r,l,p},opening,woods,parcel,day){
   const board=(...s)=>panel(p,wallPoint,...s);
   board(hinge-5,head-3,outer+1,sill+3,'rgba(58,42,33,.13)');
   board(hinge-3,head-5,outer+3,sill+4,'#6a4d39');
@@ -156,6 +157,12 @@ export function paintOakDoor(ctx,{r,l,p},opening,woods){
     p([11,224,106,215,106,223,11,236],'#c2a985');
     l(12,225,104,217,'#ddc4a0',2);l(14,237,104,225,'#987c61');
     for(const x of [29,56,83])l(x,225,x+3,236,'#a48c6d');
+    if(parcel){
+      const {x,y,size}=parcelBounds;
+      p([x+2,y+size-6,x+size-3,y+size-8,x+size,y+size-5,x+6,y+size-2],'rgba(48,38,32,.23)');
+      ctx.filter='brightness('+(0.55+day*.45)+')';
+      ctx.drawImage(parcel,x,y,size,size);
+    }
     ctx.restore();
   }
   board(hinge-2,sill,outer+2,sill+4,'#b7966e');

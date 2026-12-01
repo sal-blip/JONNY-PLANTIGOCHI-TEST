@@ -423,6 +423,7 @@ export function graduate(saved, id, slot, now = Date.now()) {
   if(now<latestCareAt(p) || !canHomePlant(p,id) || !canSetPlant(p,slot))return p;
   const active=id===p.id;
   const earned=active?p:p.waitingPlants.find(item=>item.id===id);
+  if(now<earned.plantedAt)return p;
   const species=earned.species ?? growthOrder[0];
   const resident={id,name:plantName(earned.name),species,generation:earned.generation,plantedAt:earned.plantedAt,movedAt:now,slot};
   if(earned.source==='shop'){
@@ -436,6 +437,7 @@ export function graduate(saved, id, slot, now = Date.now()) {
     next={...p,...newPlant(now,undefined,offers[0]),version:4,seedOffers:offers,...audioLevels(p),...collection,generation:p.generation+1,sound:p.sound,jar:p.jar,book:p.book,dewCleared:p.dewCleared};
   }
   if(active){delete next.seedNamePending;delete next.firstLeafPending;delete next.firstLeaf;}
+  if(earned.delivered)return milestone(next,'bought',resident.name+' came home from the shop.',now,id);
   if(earned.source==='shop')return milestone(next,'prize-placed',resident.name+' came home from the daily spin.',now,id);
   return milestone(next,'graduated',resident.name+' graduated to the garden.',now,id);
 }

@@ -1,0 +1,27 @@
+.parcel-reveal{position:fixed;inset:0;box-sizing:border-box;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));border:0;color:#fff7dc;background:transparent;font-family:var(--display)}
+.parcel-reveal::backdrop{background:radial-gradient(ellipse at center,#516047e8,#1b302af2 76%)}
+.parcel-reveal[open]{display:grid;place-items:center;overflow:auto}
+.parcel-scene{width:min(100%,32rem);text-align:center}
+.parcel-scene h2{margin:0 0 .4rem;color:#ffebbd;font-size:clamp(1.35rem,5vw,2rem)}
+.parcel-stage{position:relative;display:grid;place-items:center;isolation:isolate;width:min(100%,53dvh);height:min(46dvh,350px);margin:auto}
+.parcel-stage .sprout-rays{top:50%;width:138%;z-index:-1;animation:parcel-rays 26s linear infinite;pointer-events:none}
+@keyframes parcel-rays{to{rotate:360deg}}
+.parcel-box,.parcel-plant{grid-area:1/1;width:min(65%,210px);max-height:100%;object-fit:contain}
+.parcel-box{border:0;padding:0;background:none;cursor:pointer}
+.parcel-box img{display:block;width:100%;image-rendering:pixelated;filter:drop-shadow(0 10px 8px #14282055);animation:parcel-hover 2.8s ease-in-out infinite}
+@keyframes parcel-hover{50%{translate:0 -7px}}
+.parcel-box:focus-visible,.parcel-actions button:focus-visible{outline:3px solid #ffe8a8;outline-offset:4px}
+.parcel-actions{display:grid;gap:.35rem;align-content:start;justify-items:center;min-height:6.5rem}
+.parcel-actions button{min-height:44px;border:1px solid #b6a576;border-radius:.8rem;background:#f3deb0;color:#2f412e;padding:.55rem 1.3rem;font:700 1rem var(--display);cursor:pointer}
+.parcel-actions .parcel-secondary{background:transparent;color:#fff7dc;border-color:transparent;text-decoration:underline;text-underline-offset:3px}
+.parcel-actions p{margin:.2rem}
+.parcel-clouds{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.parcel-clouds i{grid-area:1/1;width:36%;aspect-ratio:1.3;border-radius:49%;background:#fff5db;
+  box-shadow:-.8em .3em #e6dec6,.8em .4em #f6ecd6,0 -.65em #fff7e6;
+  animation:parcel-puff var(--puff-time) both}
+@keyframes parcel-puff{0%{opacity:0;transform:scale(.18)}26%,37%{opacity:1;transform:translate(calc(var(--x)*42%),calc(var(--y)*33%)) scale(1.25)}100%{opacity:0;transform:translate(calc(var(--x)*132%),calc(var(--y)*118%)) scale(.74)}}
+.parcel-reveal[data-phase=burst] .parcel-box{animation:hide-parcel var(--puff-time) step-end both}
+.parcel-reveal[data-phase=burst] .parcel-plant{animation:show-delivery var(--puff-time) step-end both}
+@keyframes hide-parcel{0%{opacity:1}33%,100%{opacity:0}}
+@keyframes show-delivery{0%{opacity:0}33%,100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.parcel-reveal *{animation:none!important}.parcel-clouds{display:none}}
