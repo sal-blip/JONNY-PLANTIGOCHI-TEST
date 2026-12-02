@@ -2,6 +2,12 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.88 · Browser play and optional installation
+
+Players can start from the first or final welcome card and resume in the same browser. The Home Screen invitation appears during free play after the guided rewards visit. Choosing Maybe tomorrow or dismissing the offered Android install prompt defers the invitation until the next local day of play. Install help covers iPhone Safari, iPhone Chrome, Android Chrome and in-app browser handoffs. Players can export a backup before switching storage contexts.
+
+Game commit `b4831f3` shipped in Sites version 148 from `8253ab933467e3fc81d6e0377aca0ec08d50eab3` in deployment `appgdep_6b103fe00d648191a6e4f4db73417dda`. All 213 unit tests passed. Mobile Chromium exercised the first tutorial through the garden invitation and an installed update from 0.1.87. Chromium and WebKit exercised browser entry, first watering, reload, daily deferral and standalone suppression. Backup transfers succeeded between the engines in both directions. The public entry, release descriptor, JS, manifest and service worker matched the release. The native Android chooser and iOS Share sheet still need physical phone testing. [Install walkthrough](../../tests/browser/public_install.py) · [Backup walkthrough](../../tests/browser/browser_tutorial.py)
+
 ## Plantigochi 0.1.87 · Door Shut 2 and room furnishings
 
 The oak door plays Door Shut 2 once when closed. The living room rug, coffee table and their placement spots moved ten pixels right. Nine SpriteCook props refresh the jar, clock, apron and shelves. [Room comparison](../art-review/room-props/review.webp)
