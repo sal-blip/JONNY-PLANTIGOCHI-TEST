@@ -15,11 +15,11 @@ Use this index to go from a player-facing change to its implementation, regressi
 
 ## First run
 
-Use Node.js 24. From a clean checkout, run `npm ci`, then `npm test` and `npm run build`. For interactive development use `npm run dev`. The browser tab opens the installation tour. To exercise gameplay as a player would, start from the installed app icon. Local push delivery and a real hosted Worker have different setup requirements. [PWA and release](pwa-and-release.md)
+Use Node.js 24. From a clean checkout, run `npm ci`, then `npm test` and `npm run build`. For interactive development use `npm run dev`. A new browser tab opens the welcome tour, then Start playing leads into setup. Returning tabs and installed launches resume their saved game. Local push delivery and a real hosted Worker have different setup requirements. [PWA and release](pwa-and-release.md)
 
 ## How a change travels through the game
 
-The browser mounts React in [main.jsx](../../src/main.jsx). [App.jsx](../../src/App.jsx) chooses the browser tour or installed game, opens the local save and coordinates three surfaces. The keychain shows the active plant, the room holds the collection, and iSEED hosts the shop, inventory and journal. Each surface owns its interactions. Shared simulation and economy functions apply the rules to the latest saved garden.
+The browser mounts React in [main.jsx](../../src/main.jsx). [App.jsx](../../src/App.jsx) opens the local save, selects the welcome tour or the saved gameplay step and coordinates three surfaces. The keychain shows the active plant, the room holds the collection, and iSEED hosts the shop, inventory and journal. Each surface owns its interactions. Shared simulation and economy functions apply the rules to the latest saved garden.
 
 For example, to change when watering opens, find the rule and its boundary tests first. Follow it to the LCD care prompt, local save and outgoing reminder schedule. Check an existing garden and a newly named seed. The [watering example](gameplay-and-saves.md#worked-example) traces this feature across those layers.
 

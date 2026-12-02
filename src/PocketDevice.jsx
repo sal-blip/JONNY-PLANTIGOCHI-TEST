@@ -74,7 +74,7 @@ function GameArt({game}) {
   return <PairsArt game={game}/>;
 }
 
-export default function PocketDevice({plant,now,plantClock=Date.now,resting,commit,sound,openMove,openBook,careTarget,rename,revealSeed,lesson,finishLesson,routePending,routeError,firstDay,sproutWelcome,dismissSprout,reminder,tutorialAlerts}) {
+export default function PocketDevice({onIdleChange,plant,now,plantClock=Date.now,resting,commit,sound,openMove,openBook,careTarget,rename,revealSeed,lesson,finishLesson,routePending,routeError,firstDay,sproutWelcome,dismissSprout,reminder,tutorialAlerts}) {
   const [revealing,setRevealing]=useState(()=>revealSeed && lesson==='water' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   useEffect(()=>{
     if(!revealing)return;
@@ -501,6 +501,8 @@ export default function PocketDevice({plant,now,plantClock=Date.now,resting,comm
     }
     priorLesson.current=lesson;
   },[lesson]);
+  const idle=!screen && !game && !feedback && !revealing && !closeUp;
+  useEffect(()=>{onIdleChange?.(idle);},[onIdleChange,idle]);
   const near=resting && (closeUp || Boolean(section) || Boolean(game));
   const sproutMinutes=Math.max(0,Math.ceil((plant.plantedAt+HOUR-now)/60000));
   const sproutHint=sproutMinutes>=60?'in about an hour':sproutMinutes>1?'in about '+sproutMinutes+' minutes':'any moment';

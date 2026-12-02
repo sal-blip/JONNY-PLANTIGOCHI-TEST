@@ -132,3 +132,9 @@
 .returning-help p{max-width:48ch;line-height:1.4}
 
 @media(min-width:681px),(orientation:landscape){.tour-page-3 .tour-story{grid-template-rows:minmax(0,1fr)}}
+
+.install-invitation{position:absolute;z-index:21;inset-inline:12px;top:max(4.5rem,calc(env(safe-area-inset-top) + 3rem));max-width:25rem;margin-inline:auto;padding:14px 18px;border-radius:18px;background:#fff9eb;color:#263d31;box-shadow:0 4px 18px #15231938}
+.install-invitation p{font-size:.91rem;margin:.35rem 0 .65rem}
+.install-invitation div{display:flex;flex-wrap:wrap;gap:.4rem}
+.install-invitation button{min-height:44px;padding:.4rem .8rem;border:0;border-radius:12px;background:#315d44;color:white;font:inherit;font-weight:650}
+.install-invitation button+button{color:#315d44;background:#e9eddf}

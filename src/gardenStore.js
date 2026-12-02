@@ -253,6 +253,10 @@ export function gardenStore(legacyStorage,visible){
         let plant=current.plant,firstDay=current.firstDay;
         if(plant?.tutorial && next==='game')throw stale();
         switch(current.phase+'-'+next){
+          case 'welcome-welcome':
+            // A first browser visit displays the tour over this empty setup.
+            if(setup.phase || plant || revisionOf(setup)!==0)throw stale();
+            break;
           case 'tour-welcome': case 'welcome-name': case 'name-welcome': case 'name-name': break;
           case 'name-quick-water': case 'name-first-water': case 'name-water':
             plant=newPlant(Date.now(),draft);

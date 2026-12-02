@@ -5,7 +5,6 @@ import {gameNames} from './pocketPlay.js';
 import LeafReveal from './LeafReveal.jsx';
 import {drawRoom,roomLight,ROOM_WIDTH,ROOM_HEIGHT} from './roomArt.js';
 import {drawRoomDepth} from './roomScenery.js';
-import InstallHelp from './InstallHelp.jsx';
 import {transitionOnboarding} from './OnboardingTransition.jsx';
 import './WelcomeTour.css';
 
@@ -14,10 +13,9 @@ const cards=[
   {lead:'Watch it',name:'grow',next:'Next',copy:'Water it, play together, and watch new leaves unfold over a week of good care.'},
   {lead:'Give it',name:'a home',copy:'Move grown plants into your garden, arrange them your way, and start again with a new seed.'},
   {lead:'Play',name:'games',copy:'Steer a vine toward the sun, catch falling drops, or flip cards to find matching leaves.'},
-  {lead:'Your seed is',name:'ready',copy:'Install Plantigochi to start your garden and save your progress on this phone.'},
+  {lead:'Your seed is',name:'ready',copy:'Give your Monstera a name and its first drink. Your garden saves as you play.'},
 ];
 const last=cards.length-1;
-const installedCards=[...cards.slice(0,last),{lead:'Your pocket',name:'garden',copy:'Your seed is ready to meet you.'}];
 const titleOf=card=>card.lead+' '+card.name;
 
 function RoomPreview(){
@@ -70,13 +68,10 @@ function TourArt({step}){
 
 export default function WelcomeTour({phone,onBegin,onClose,issue}){
   const installed=phone.standalone;
-  const installStep=last+1;
-  const [step,setStep]=useState(()=>!installed && location.hash==='#install'?installStep:0);
+  const [step,setStep]=useState(0);
   const [splash,setSplash]=useState(()=>!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const heading=useRef(null), dialog=useRef(null), touch=useRef(null), requested=useRef(step);
-  const installing=!installed && step===installStep;
-  const pages=installed?installedCards:cards;
-  const card=installing?{lead:'Install',name:'Plantigochi',next:'Take a peek',copy:'Your garden saves on this phone. After installing, open the Plantigochi icon to meet your seed.'}:pages[step];
+  const card=cards[step];
   useLayoutEffect(()=>{
     const el=dialog.current;
     if(el && !el.open)el.showModal();
@@ -92,22 +87,8 @@ export default function WelcomeTour({phone,onBegin,onClose,issue}){
     return ()=>{clearTimeout(timer);motion.removeEventListener('change',stop);};
   },[splash]);
 
-  function installNow(){
-    // Keep the native install call in the tap so the browser sees user activation.
-    const url=new URL(location.href);
-    url.hash='install';
-    history.replaceState(history.state,'',url);
-    requested.current=installStep;
-    setStep(installStep);
-    if(phone.installState==='available')void phone.promptInstall();
-  }
   function go(next){
     if(next<0 || next>last || next===requested.current)return;
-    if(installing){
-      const url=new URL(location.href);
-      url.hash='';
-      history.replaceState(history.state,'',url);
-    }
     requested.current=next;
     transitionOnboarding(()=>{
       if(requested.current===next){setSplash(false);setStep(next);}
@@ -121,6 +102,7 @@ export default function WelcomeTour({phone,onBegin,onClose,issue}){
       e.preventDefault();if(splash)setSplash(false);else onClose?.();
     }
   }
+  const canStartHere=step===0 && onBegin && !installed;
   const content=<div className={'tour-sheet tour-page-'+(step>=last?'install':step)} onKeyDown={keys}
     onTouchStart={e=>{const t=e.touches[0];touch.current=e.touches.length===1 && !e.target.closest('button,input,a')?[t.clientX,t.clientY]:null;}}
     onTouchCancel={()=>{touch.current=null;}}
@@ -139,19 +121,20 @@ export default function WelcomeTour({phone,onBegin,onClose,issue}){
       <div className="tour-words">
         <h1 ref={heading} tabIndex="-1" id="welcome-title"><span>{card.lead}</span> <em>{card.name}</em></h1>
         <p className="tour-caption">{card.copy}</p>
-        {installing ? <div className="tour-install"><InstallHelp tour phone={phone}/></div> :
-          <div className="tour-actions">
-            {step<last ? <button className="tour-primary" onClick={()=>go(step+1)}>{card.next || 'Continue'}</button> :
-              installed ? <button className="tour-primary" onClick={onBegin || onClose}>{onBegin?'Begin setup':'Back to game'}</button> :
-              <button className="tour-primary" onClick={installNow}>Install app</button>}
-          </div>}
+        <div className="tour-actions">
+          {canStartHere && <button className="tour-primary" onClick={onBegin}>Start playing</button>}
+          {step<last ? <button className={canStartHere?'tour-skip':'tour-primary'} onClick={()=>go(step+1)}>{card.next || 'Continue'}</button> :
+            <button className="tour-primary" onClick={onBegin || onClose}>
+              {onBegin?(installed?'Begin setup':'Start playing'):'Back to game'}
+            </button>}
+        </div>
       </div>
     </div>
     <footer className="tour-footer">
       <button className="tour-back" disabled={step===0} onClick={()=>go(step-1)}>Back</button>
-      {!installing && <nav className="tour-dots" aria-label="Welcome screens">{pages.map((c,i)=>
+      <nav className="tour-dots" aria-label="Welcome screens">{cards.map((c,i)=>
         <button key={c.name} aria-label={'Show '+titleOf(c)} aria-current={step===i?'step':undefined}
-          onClick={()=>go(i)}><i/></button>)}</nav>}
+          onClick={()=>go(i)}><i/></button>)}</nav>
       {issue && <span role="alert">{issue}</span>}
     </footer>
   </div>;

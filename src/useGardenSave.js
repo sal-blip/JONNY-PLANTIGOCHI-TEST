@@ -5,7 +5,6 @@ import {downloadFile} from './gardenBackup.js';
 import {retireAlerts,finishAlertCleanup,withReminderLock} from './alertCleanup.js';
 import {clearScoreHandoff} from './scorePlayback.js';
 
-export const exportGardenRaw=store.exportRaw;
 export const mayChangeAlerts=store.mayChangeAlerts;
 
 export function downloadOriginalSave(raw){

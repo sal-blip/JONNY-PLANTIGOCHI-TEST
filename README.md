@@ -4,9 +4,11 @@ Raise a plant in a leaf-shaped pocket keychain, then give it a permanent spot in
 
 [Open Plantigochi](https://plantigochi-pocket-garden-mobile.salbasilone.chatgpt.site/) · [Developer guide](docs/development/README.md)
 
-## Install and grow your first sprout
+## Start playing and grow your first sprout
 
-Open the game link on your phone. The welcome tour previews Vine Trail, Dew Catch, and Leaf Pairs before it ends with **Install app**. On Android, accept Chrome’s install prompt when offered. On iPhone, open the link in Safari and choose **Share → Add to Home Screen → Add**. If you came from Facebook, follow the handoff to your phone’s browser. Open the new Home Screen icon to play. If the browser already holds a garden, the link shows **Welcome back, gardener** with help opening or transferring it.
+Open the game link on your phone. Tap **Start playing** on the first card to meet your seed, or **Take a peek** to preview the garden and its three games. Return to the same browser to resume your garden.
+
+After the tutorial, a Home Screen invitation appears during free play. **Maybe tomorrow** brings it back on the next local day you play. Android Chrome can show its install prompt directly. On iPhone, Safari and Chrome offer **Share → Add to Home Screen → Add**. If you switch browsers or your Home Screen app opens with a fresh seed, use **Back up garden** in the original browser and **Restore a garden** during setup.
 
 1. **Name your seed and give it a drink.** Press Heart to open the toy menu, choose Care, then Water. Your first visit and first drink leave you with 12 Garden Coins.
 2. **See it sprout.** Tap **Use gifted Growth Spurt** to see your Monstera sprout. Give it about a day of healthy growth to see its first new leaf.

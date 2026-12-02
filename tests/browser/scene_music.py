@@ -165,24 +165,27 @@ def web_tour(browser, source):
         page.goto(url)
         taps(page, "Take a peek")
         first = audible(page, "cotton")
-        taps(page, "Next", "Continue", "Continue", "Install app", "Back")
+        taps(page, "Next", "Continue", "Continue", "Start playing", "Name your seed")
         assert audible(page, "cotton")["id"] == first["id"]
         assert len(tracks(page)) == 1
     finally:
         ctx.close()
 
 
-def first_visit(browser, source):
-    ctx, url, blank = context_for(browser, source)
+def first_visit(browser, source, browser_play=False):
+    ctx, url, blank = context_for(browser, source, installed=not browser_play)
+    if browser_play:
+        ctx.add_init_script("Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (Linux; Android 14) Chrome/130.0 Mobile Safari/537.36'})")
     try:
         page = ctx.new_page()
         page.goto(blank)
         # This is the installed tour checkpoint a reset saves.
-        page.evaluate(SEED_SETUP, None)
+        if not browser_play:
+            page.evaluate(SEED_SETUP, None)
         page.goto(url)
         taps(page, "Take a peek")
         cotton = audible(page, "cotton")
-        taps(page, "Next", "Continue", "Continue", "Begin setup", "Name your seed", "Keep Monstera",
+        taps(page, "Next", "Continue", "Continue", "Start playing" if browser_play else "Begin setup", "Name your seed", "Keep Monstera",
              "Open toy menu", "Choose Care", "Choose Water", "Use gifted Growth Spurt")
         taps(page, "Play Vine Trail", "Play heart")
         assert [t["role"] for t in tracks(page)] == ["cotton"], tracks(page)
@@ -239,6 +242,9 @@ def first_visit(browser, source):
         taps(page, "Return to garden")
         checkpoint(page, None)
         same_theme()
+        if browser_play:
+            expect(button(page,"Maybe tomorrow")).to_be_visible(timeout=15000)
+            taps(page,"Maybe tomorrow")
         completed = page.evaluate(READ_PLANT)
         taps(page, "Open iSEED", "Journal", "Put down iSEED", "Return to Plantigochi")
         taps(page, "Open toy menu", "Next toy item", "Choose Play", "Next toy item", "Choose Dew Catch", "Play heart")
@@ -330,14 +336,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", help="Game URL, production dist directory, or the one-file HTML download")
     parser.add_argument("--chromium", help="Path to an installed Chromium executable")
+    parser.add_argument("--browser-play", action="store_true", help="Complete the first visit in an Android browser tab")
     args = parser.parse_args()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=args.chromium)
         try:
             if not Path(args.source).is_file():
                 web_tour(browser, args.source)
-                print("Passed the browser installation tour", flush=True)
-            completed = first_visit(browser, args.source)
+                print("Passed the browser tour into seed setup", flush=True)
+            completed = first_visit(browser, args.source, args.browser_play)
             print("Passed first garden crossfade, continuous rewards music, main theme, and mute", flush=True)
             resumed_tour(browser, args.source, completed)
             print("Passed soundtrack restoration at each tour checkpoint", flush=True)

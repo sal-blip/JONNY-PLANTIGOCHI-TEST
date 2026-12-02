@@ -49,7 +49,7 @@ test('appinstalled takes precedence over a pending choice and standalone mode su
   assert.equal(changes,1);
 });
 
-test('install acceptance in a browser window never grants gameplay',async()=>{
+test('a native install acceptance leaves the current browser window in tab mode',async()=>{
   const {browser,install,offer,display}=setup();
   offer(()=>{},'accepted');
   await install.prompt();

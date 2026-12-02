@@ -28,7 +28,7 @@ export function createInstallPrompt(browser) {
   display?.addEventListener('change', notify);
 
   async function prompt() {
-    if (!invitation || getState() !== 'available') return;
+    if (!invitation || getState() !== 'available') return 'unavailable';
     const event = invitation;
     invitation = null;
     setState('prompting');
@@ -36,8 +36,10 @@ export function createInstallPrompt(browser) {
       await event.prompt();
       const choice = await event.userChoice;
       if (state === 'prompting') setState(choice?.outcome === 'accepted' ? 'accepted' : 'manual');
+      return choice?.outcome;
     } catch {
       if (state === 'prompting') setState('manual');
+      return 'unavailable';
     }
   }
 

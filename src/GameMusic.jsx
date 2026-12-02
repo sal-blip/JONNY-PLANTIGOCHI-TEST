@@ -25,21 +25,6 @@ function playsTutorialScore(plant, sproutInvitation) {
   return Boolean(plant?.tutorial || plant?.dewLesson || sproutInvitation);
 }
 
-export function PublicTourMusic({raw}) {
-  const mix = React.useMemo(() => {
-    try {
-      const saved = JSON.parse(raw);
-      const cotton = !saved || playsTutorialScore(saved, saved.sproutDebut && saved.sproutDebut === saved.id);
-      return {cotton, enabled:true, volume:audioLevels(saved).musicVolume,
-        cottonSession:cotton ? saved?.id ?? 'intro' : null};
-    } catch {
-      return silent;
-    }
-  }, [raw]);
-  useMusicRoute(mix);
-  return null;
-}
-
 export function useGameplayMusic({plant, phase, sproutInvitation, recordPlaying, musicVolume=audioLevels(plant).musicVolume}) {
   const cotton = phase !== 'game' || playsTutorialScore(plant, sproutInvitation);
   useMusicRoute({

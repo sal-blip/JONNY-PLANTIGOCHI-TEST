@@ -22,7 +22,7 @@ import SeedChoice from './SeedChoice.jsx';
 import {chooseSeed,wake,graduate,relocateGraduate,condition,toyVarietyName,plantName,giftFirstSprout} from './game.js';
 import {useGardenSave} from './useGardenSave.js';
 import WelcomeTour from './WelcomeTour.jsx';
-import PublicEntry from './PublicEntry.jsx';
+import InstallInvitation from './InstallInvitation.jsx';
 import OnboardingTransition,{transitionOnboarding} from './OnboardingTransition.jsx';
 import {SetupWelcome,NameEditor} from './PlantSetup.jsx';
 import ResetGarden from './ResetGarden.jsx';
@@ -40,7 +40,7 @@ import {useGardenPhoneApps} from './GardenPhoneApps.jsx';
 import './collector.css';
 import './pocketGarden.css';
 
-const titles = {goals:'Goals & Achievements',menu:'Plantigochi menu',share:'Share Plantigochi',scenes:'Backgrounds',settings:'Settings',reset:'Reset garden',uninstall:'How to uninstall',phone:'App & data',about:'About',bug:'Report a bug',install:'How to install',saves:'Save, Updates & More',alerts:'Plant alerts',debug:'Debug menu',lab:'Growth Lab',purse:'1,000 coins in purse',test:'Test notifications',restart:'Start a fresh game'};
+const titles = {goals:'Goals & Achievements',menu:'Plantigochi menu',share:'Share Plantigochi',scenes:'Backgrounds',settings:'Settings',reset:'Reset garden',uninstall:'How to uninstall',phone:'App & data',about:'About',bug:'Report a bug',install:'How to install','install-guide':'How to install',saves:'Save, Updates & More',alerts:'Plant alerts',debug:'Debug menu',lab:'Growth Lab',purse:'1,000 coins in purse',test:'Test notifications',restart:'Start a fresh game'};
 const homeItems = ['goals','scenes','settings','phone'];
 const phonePanels = ['install','saves','alerts'];
 const phoneItems = ['saves','alerts','about','bug'];
@@ -62,10 +62,9 @@ function MenuItems({ items, open }) {
 
 export default function App() {
   const phone=usePhoneApp();
-  return <GameMusic>{phone.standalone ? <InstalledGame phone={phone}/> :
-    <PublicEntry phone={phone}/>}</GameMusic>;
+  return <GameMusic><GameSession phone={phone}/></GameMusic>;
 }
-function InstalledGame({phone}){
+function GameSession({phone}){
   const storage=useGardenSave();
   const [alertVisitId,setAlertVisitId]=useState(()=>crypto.randomUUID());
   useEffect(()=>{
@@ -114,7 +113,7 @@ function InstalledSession({phone,storage,careMessage,consumeCareMessage,alertVis
   const [lab,setLab]=useState(null);
   if(lab)return <LabGarden lab={lab} phone={phone} exit={()=>setLab(null)}/>;
   let scene=phase, screen;
-  if(phase==='tour'){
+  if(phase==='tour' || (!phone.standalone && phase==='welcome' && !storage.epoch && storage.revision===0)){
     screen=<WelcomeTour phone={phone} issue={storage.issue} onBegin={()=>storage.setup('welcome')}/>;
   }else if(phase!=='watered' && !debut && needsVisit && !storage.issue && !alerts.enrolled){
     scene=null;
@@ -160,7 +159,22 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
   const [wallNow, setNow] = useState(Date.now);
   const plantClock=lab?.clock ?? Date.now;
   const now=lab?lab.clock():wallNow;
-  const [page, setPage] = useState(lab?'lab':null);
+  const [page, setPage] = useState(()=>lab?'lab':!phone.standalone && location.hash==='#install'?'install-guide':null);
+  useEffect(()=>{
+    function installLink(){
+      if(!lab && !phone.standalone && location.hash==='#install')setPage('install-guide');
+    }
+    window.addEventListener('hashchange',installLink);
+    return ()=>window.removeEventListener('hashchange',installLink);
+  },[lab,phone.standalone]);
+  useEffect(()=>{
+    if(page==='install-guide' && location.hash==='#install'){
+      const url=new URL(location.href);
+      url.hash='';
+      history.replaceState(history.state,'',url);
+    }
+  },[page]);
+  const [toyIdle,setToyIdle]=useState(false);
   const [roomOverlayOpen,setRoomOverlayOpen]=useState(false);
   const openDebug=useCallback(()=>setPage('debug'),[]);
   const [sharing, setSharing] = useState(false);
@@ -486,7 +500,7 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
       {photo && <img className="custom-photo" src={photo.src} style={photoStyle(photo)} alt="" draggable="false"/>}
     </div>}
     <div className="camera" inert={intro ? '' : undefined} aria-hidden={intro || undefined}>
-      <PocketDevice plantClock={plantClock} revealSeed={revealSeed} lesson={lesson} finishLesson={tutorial?.quickStart?()=>saveRoute(signal=>commit(p=>giftFirstSprout(p,plantClock()),{signal})):visitGarden} routePending={routePending} routeError={routeError} firstDay={storage.firstDay}
+      <PocketDevice onIdleChange={setToyIdle} plantClock={plantClock} revealSeed={revealSeed} lesson={lesson} finishLesson={tutorial?.quickStart?()=>saveRoute(signal=>commit(p=>giftFirstSprout(p,plantClock()),{signal})):visitGarden} routePending={routePending} routeError={routeError} firstDay={storage.firstDay}
         sproutWelcome={toyActive && sproutInvitation}
         dismissSprout={dismissWelcome} tutorialAlerts={lab?null:alerts} reminder={drinkReminder && !alerts.enrolled && !alerts.denied?alerts:null} rename={()=>open('rename')} plant={plant} now={now} careTarget={careTarget} openMove={enterGraduation} openBook={enterBook} resting={toyActive} commit={commit} sound={play}/>
     </div>
@@ -582,6 +596,9 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
     {lab && !page && <button className="growth-lab-badge" onClick={()=>open('lab')} aria-label="Open Growth Lab">
       Growth Lab · {labBadge}</button>}
     {routeError && (guide || gardenTour) && <div className="coin-toast" role="status">{routeError}</div>}
+    {!lab && <InstallInvitation phone={phone} day={day}
+      eligible={Boolean(safeToReveal && saveOK && !plant?.growthFlares?.length && (surface!=='toy' || toyIdle))}
+      showInstall={()=>open('install-guide')}/>}
     {safeToReveal && saveOK && phone.updateStatus==='ready' && <button className="update-ready" onClick={()=>open('saves')}>Update ready · View restart option</button>}
     {!saveOK && plant && !page && <button className="save-warning" onClick={()=>open('saves')}>Save issue · Open backups</button>}
     {intro && <div className="intro" onKeyDown={e => { if (e.key === 'Escape') finishIntro(); }}>
@@ -606,7 +623,7 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
         setRewardHint(null);setPage('goals');
       }}><img src={rewardIcon} alt=""/>Rewards ready</button>}
     {page==='daily' && plant && <DailyRewards playSample={playSample} key={visit?.date} finishTour={gardenTour==='rewards'?finishRewardTour:null} viewPlant={()=>{setPage(null);go('toy');}} plant={plant} commit={commit} plantClock={plantClock} close={()=>setPage(gardenTour==='rewards'?null:'goals')}/>}
-    {page && page !== 'daily' && page !== 'photo' && page !== 'welcome' && page !== 'rename' && <GardenDialog page={page} title={titles[page]} onDebug={page==='settings'?openDebug:undefined} back={page === 'menu' || page === 'share' || page === 'goals' ? null : () => open(parent)} close={() => setPage(null)}>
+    {page && page !== 'daily' && page !== 'photo' && page !== 'welcome' && page !== 'rename' && <GardenDialog page={page} title={titles[page]} onDebug={page==='settings'?openDebug:undefined} back={page === 'menu' || page === 'share' || page === 'goals' || page==='install-guide' ? null : () => open(parent)} close={() => setPage(null)}>
       {page === 'goals' && <GardenGoals plant={plant} now={wallNow} pendingRewards={pendingRewards}
         onRewards={()=>setPage('daily')}
         onShop={()=>{apps.openApp('shop');setPage(null);go('phone');}}
@@ -641,7 +658,7 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
         <p>Tell us what happened and what you were doing in the game when you noticed it.</p>
         <p><a href={'mailto:info@wazlab.com?subject=' + encodeURIComponent('Plantigochi ' + appVersion + ' bug report')}>info@wazlab.com</a></p>
       </section>}
-      {(phonePanels.includes(page) || page==='test' || page==='uninstall') && <PhonePanel key={page} page={page} phone={phone} alerts={alerts} plant={plant} saveOK={saveOK} saveIssue={issue} recoveryRaw={storage.raw} onRestore={restoreBackup}/>}
+      {(phonePanels.includes(page) || page==='install-guide' || page==='test' || page==='uninstall') && <PhonePanel key={page} page={page==='install-guide'?'install':page} phone={phone} alerts={alerts} plant={plant} saveOK={saveOK} saveIssue={issue} recoveryRaw={storage.raw} onRestore={restoreBackup}/>}
       {page === 'saves' && <div className="menu-items">
         <button disabled={updateBusy}
           onClick={phone.updateStatus==='ready'?()=>location.reload():phone.checkForUpdates}>

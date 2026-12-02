@@ -54,6 +54,11 @@ export default function PhonePanel({ page, phone, alerts, plant, saveOK, saveIss
       <p>After reinstalling, choose <b>Restore a garden</b> during setup to load your file.</p>
     </section>}
     {page === 'install' && <section className="phone-section">
+      {plant && !phone.standalone && <>
+        <p>If your Home Screen app or another browser opens with a new seed, choose <b>Restore a garden</b> during setup and select your backup.</p>
+        <div className="save-buttons"><button disabled={exporting} onClick={exportSave}><Download size={16}/> Back up garden</button></div>
+        {notice && <p role="status">{notice}</p>}
+      </>}
       <InstallHelp phone={phone}/>
       <div className="offline-state" role="status">{phone.offline === 'ready' ? <Check size={15}/> : <HardDrive size={15}/>} {offlineText}</div>
     </section>}
