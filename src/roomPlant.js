@@ -14,6 +14,7 @@ import * as pinkPrincess from './shopSprites/pink-princess.js';
 import * as variegatedBillie from './shopSprites/variegated-billie.js';
 import {drawSelectionContour} from './roomContour.js';
 import {approvedArt} from './shopSprites/approved.js';
+import * as starterMonstera from './shopSprites/monstera.js';
 import * as monsteraAlbo from './shopSprites/monstera-albo.js';
 import * as pinkMicans from './shopSprites/pink-micans.js';
 import * as birdOfParadise from './shopSprites/bird-of-paradise.js';
@@ -153,6 +154,7 @@ const featuredPlants={
   'thai-constellation':plantArt(thaiConstellation,2,[0,-28],[[-81,-44,-2,2],[-43,-25,-3,3]]),
   'pink-princess':plantArt(pinkPrincess,1,[3,-28],[[-56,-33,0,3],[-32,-25,1,5]]),
   'variegated-billie':plantArt(variegatedBillie,0,[-1,-28],[[-85,-46,-3,2],[-45,-35,-8,6],[-34,-25,-5,3]],9),
+  monstera:{...plantArt(starterMonstera,0,[0,0],[[-25,2,-5,5]]),habit:'basal'},
   'monstera-albo':plantArt(monsteraAlbo,3,[0,-32],[[-91,-52,-2,2],[-51,-29,-4,5]]),
   'pink-micans':plantArt(pinkMicans,2,[0,-30],[[-43,-35,-3,2],[-34,-27,-4,4]]),
   'bird-of-paradise':plantArt(birdOfParadise,1,[0,-30],[[-61,-39,-3,2],[-38,-27,-6,6]]),
@@ -169,7 +171,7 @@ function mountedSpecimen(sku,habit,trailing,socket=[0,0]){
 const plantSpecies=sku=>sku==='pothos'?'golden-pothos':sku==='snake'?'snake-plant':sku;
 export const hasTrailingFoliage=sku=>featuredPlants[plantSpecies(sku)]?.trailing===true;
 export const isShopPot=sku=>Object.hasOwn(shopPots,sku);
-export const isShopPlant=sku=>Object.hasOwn(featuredPlants,plantSpecies(sku)) || sku==='monstera';
+export const isShopPlant=sku=>Object.hasOwn(featuredPlants,plantSpecies(sku));
 const glazeInk=38;
 
 const shopBounds={leftEdge:-32,topEdge:-60,width:65,height:67};
@@ -475,7 +477,7 @@ function colors(style,night,selected,finish,featuredSku) {
 export function drawPottedPlant(ctx,{x,y,size=1,plant=null,potSku=null,night=0,time=0,reducedMotion=false,selected=false,preview=false,bare=false,rasterScale=1}) {
   if(!ctx || !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(size) || size<=0)return;
   const hash=plant?identity(plant):null;
-  const species=plantSpecies(plant?.species);
+  const species=plantSpecies(plant ? (plant.species ?? 'monstera') : null);
   const featured=Object.hasOwn(featuredPlants,species)?featuredPlants[species]:null;
   if(!plant && !isShopPot(potSku))return;
   // A resident without an owned pot uses the same approved terracotta art as the shop.

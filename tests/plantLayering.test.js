@@ -139,7 +139,9 @@ test('starter Monstera sits above the heel of the Rain Boot',()=>{
   const plant={species:'monstera',id:'first'};
   const standard=render(plant,'terra',{bare:true});
   const boot=render(plant,'rain-boot-pot',{bare:true});
-  assert.deepEqual(boot,new Map([...standard].map(([point,color])=>[point+6-10*512,color])));
+  // The boot soil is at (6, -42), terracotta at (0, -31).
+  assert.deepEqual(boot,new Map([...standard].map(([point,color])=>[point+6-11*512,color])));
+  assert.deepEqual(standard,render({id:'first'},'terra',{bare:true}));
 });
 
 test('shop pot portraits keep only opaque art and room shadows touch the actual foot',()=>{

@@ -28,6 +28,8 @@ def strip(path, edges, names):
         assets[name] = trim(sheet.crop((left, 0, right, sheet.height)))
 
 
+assets['monstera'] = trim(read(review/'starter-monstera/approved.png'))
+
 collection = refs / 'seed-collection'
 strip(collection/'first.png', [0,78,154,236], ['variegated-billie','pink-princess','thai-constellation'])
 strip(collection/'second.png', [0,83,154,234], ['raven-zz','polka-dot-begonia','pearls-and-jade'])
