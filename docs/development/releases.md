@@ -2,6 +2,12 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.89 · Monstera garden artwork
+
+The seed-grown Monstera unfurls a pale green leaf in the garden. The shop Monstera Albo has an ivory half-moon leaf in its shop portrait and planted form. Existing specimens use the new artwork when the app updates. [Shop and windowsill comparison](../art-review/shop-monstera-albo/comparison.png)
+
+Game commit `0e0d22e` shipped in Sites version 149 from `65a7e56e42525d4a97f6e7d7fe485db26c733be3` in deployment `appgdep_6b10b0d464d88191bea61f84103a9d80`. All 213 tests passed. Chromium exercised an installed update from 0.1.88. The live release descriptor, entry, HTML, manifest, service worker and sprite atlas matched the build.
+
 ## Plantigochi 0.1.88 · Browser play and optional installation
 
 Players can start from the first or final welcome card and resume in the same browser. The Home Screen invitation appears during free play after the guided rewards visit. Choosing Maybe tomorrow or dismissing the offered Android install prompt defers the invitation until the next local day of play. Install help covers iPhone Safari, iPhone Chrome, Android Chrome and in-app browser handoffs. Players can export a backup before switching storage contexts.
