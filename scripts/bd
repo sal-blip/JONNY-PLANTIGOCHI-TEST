@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Project-local Beads for a fresh Linux Codex Cloud checkout.
+set -euo pipefail
+repo=$(cd "$(dirname "$0")/.." && pwd)
+cd "$repo"
+version=1.3.4
+cache="$repo/.beads-tools"
+binary="$cache/$version/bd"
+if [[ ! -x "$binary" ]]; then
+  case "$(uname -sm)" in
+    'Linux x86_64') arch=amd64; checksum=175c26904bde3ff9168d2282ff6b56f17b17f60c22fa5acb3dacc9fb3465303a ;;
+    'Linux aarch64') arch=arm64; checksum=f4ee6eb3ec79bb2d7eb9d717c73efbcb6fa763cc70f726b4d055b72afdd68ad5 ;;
+    *) echo "Use the upstream bd $version executable for this platform." >&2; exit 1 ;;
+  esac
+  mkdir -p "$cache/$version"
+  download=$(mktemp -d "$cache/download.XXXXXXXX")
+  trap 'rm -r -- "$download"' EXIT
+  curl --fail --silent --show-error --location --retry 2 \
+    "https://github.com/gastownhall/beads/releases/download/v$version/beads_${version}_linux_${arch}.tar.gz" \
+    --output "$download/archive"
+  (cd "$download" && echo "$checksum  archive" | sha256sum --check --status)
+  tar -xzf "$download/archive" -C "$download" bd
+  chmod 755 "$download/bd"
+  mv "$download/bd" "$binary"
+  rm -r -- "$download"
+  trap - EXIT
+fi
+export DOLT_ROOT_PATH="${DOLT_ROOT_PATH:-$cache/dolt-home}"
+mkdir -p "$DOLT_ROOT_PATH"
+exec "$binary" "$@"
