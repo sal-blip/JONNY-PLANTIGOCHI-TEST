@@ -5,3 +5,4 @@ __pycache__/
 
 # Per-checkout Beads executable and embedded Dolt user configuration
 /.beads-tools/
+/.beads.gate.lock*
