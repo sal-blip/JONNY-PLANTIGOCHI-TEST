@@ -597,7 +597,7 @@ function GardenApp({lab,startLab,exitLab,revealSeed,finishDrink,dismissWelcome,d
       Growth Lab · {labBadge}</button>}
     {routeError && (guide || gardenTour) && <div className="coin-toast" role="status">{routeError}</div>}
     {!lab && <InstallInvitation phone={phone} day={day}
-      eligible={Boolean(safeToReveal && saveOK && !plant?.growthFlares?.length && (surface!=='toy' || toyIdle))}
+      eligible={Boolean(safeToReveal && saveOK && (surface!=='toy' || (toyIdle && !plant?.growthFlares?.length)))}
       showInstall={()=>open('install-guide')}/>}
     {safeToReveal && saveOK && phone.updateStatus==='ready' && <button className="update-ready" onClick={()=>open('saves')}>Update ready · View restart option</button>}
     {!saveOK && plant && !page && <button className="save-warning" onClick={()=>open('saves')}>Save issue · Open backups</button>}
