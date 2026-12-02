@@ -35,8 +35,8 @@ strip(collection/'first.png', [0,78,154,236], ['variegated-billie','pink-princes
 strip(collection/'second.png', [0,83,154,234], ['raven-zz','polka-dot-begonia','pearls-and-jade'])
 strip(collection/'third.png', [0,94,192], ['pink-diamond','prayer-plant'])
 early = refs / 'phase-1-shop-pass-01'
-for name in ('monstera-albo', 'pink-micans'):
-    assets[name] = trim(read(early/'foliage'/f'{name}.png'))
+assets['monstera-albo'] = trim(read(review/'shop-monstera-albo/candidate.png'))
+assets['pink-micans'] = trim(read(early/'foliage/pink-micans.png'))
 for name in ('bird-of-paradise','moth-orchid'):
     assets[name] = trim(read(refs/'launch-flowering-plants'/f'{name}.png'))
 

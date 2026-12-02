@@ -155,7 +155,7 @@ const featuredPlants={
   'pink-princess':plantArt(pinkPrincess,1,[3,-28],[[-56,-33,0,3],[-32,-25,1,5]]),
   'variegated-billie':plantArt(variegatedBillie,0,[-1,-28],[[-85,-46,-3,2],[-45,-35,-8,6],[-34,-25,-5,3]],9),
   monstera:{...plantArt(starterMonstera,0,[0,0],[[-25,2,-5,5]]),habit:'basal'},
-  'monstera-albo':plantArt(monsteraAlbo,3,[0,-32],[[-91,-52,-2,2],[-51,-29,-4,5]]),
+  'monstera-albo':{...plantArt(monsteraAlbo,3,[0,0],[[-24,2,-6,6]]),habit:'basal'},
   'pink-micans':plantArt(pinkMicans,2,[0,-30],[[-43,-35,-3,2],[-34,-27,-4,4]]),
   'bird-of-paradise':plantArt(birdOfParadise,1,[0,-30],[[-61,-39,-3,2],[-38,-27,-6,6]]),
   'moth-orchid':plantArt(mothOrchid,3,[0,-30],[[-36,-27,-5,5]]),
