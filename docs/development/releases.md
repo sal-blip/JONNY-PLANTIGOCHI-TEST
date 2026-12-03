@@ -2,6 +2,12 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.93 · One garden
+
+Garden navigation, placement and the iSEED camera end at the greenhouse. The living room has 41 plant spots, the studio 45 and the greenhouse 48. Existing saves and imported backups recover residents and furnishings from retired suites into Inventory, including frame photos. Store plant only frees a spot while preserving watering history, collection credit and the pot on its surface. The player and developer guides also correct earlier care, parcel and tutorial instructions.
+
+All 213 unit tests passed. Mobile Chromium checked the former 12-resident threshold, both door fades, placement, the camera, plant storage and installing over 0.1.92. The public release descriptor, HTML, entry, manifest and service worker matched the tested build. Physical phone verification is pending. GitHub `0c690f2`, Sites version 153, source `9fb0c085657d9c9b1495c1fac8f6ea8201d0f9bf`, deployment `appgdep_6b10d337e0488191a05a42a2776f9b06`. [Save regression](../../tests/collector.test.js) · [Room navigation](../../tests/browser/greenhouse.py)
+
 ## Plantigochi 0.1.92 · Greenhouse doorway chevrons
 
 The next-room chevrons at the studio door enter the greenhouse through the door fade. In a garden with extra suites, the next stop inside the greenhouse is Living room 2. The previous-room chevrons reverse those steps. Keyboard and placement navigation use the same destinations.
