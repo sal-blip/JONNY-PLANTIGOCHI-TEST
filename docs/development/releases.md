@@ -2,6 +2,12 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.91 · Held greenhouse swipes
+
+A held drag in the studio now stops at the greenhouse wall. Continuing the stroke toward the greenhouse and releasing opens the door through the existing fade. A held return stroke also works. Numbered rooms beyond the studio remain reachable with the navigation chevrons.
+
+On 0.1.90 a hold before a 140-pixel swipe exposed 140 pixels of the next room. Mobile Chromium now checks the camera while the finger is down, entering from both the door and farther back in the studio, and verifies both fades and the fully covered scene change. The device update from 0.1.90 and all 213 unit tests passed. The public descriptor, HTML, entry, service worker and manifest matched the package. GitHub `d6deca3`, Sites version 151, source `46385236e283f7694b421758c686a175286d0146`, deployment `appgdep_6b10cd9874508191b39f5444644adac7`. Physical phone confirmation is pending. [Touch regression](../../tests/browser/greenhouse.py)
+
 ## Plantigochi 0.1.90 · Greenhouse swipe and touch focus
 
 With an extra suite unlocked, a 140-pixel entry swipe used to drag the garden the full 140 pixels before the door animation. A quick doorway gesture now reserves the stroke for entry or exit. Both fades play and the room switches at full opacity. Touch navigation suppresses the keyboard focus rectangle when focus returns to the door or toy controls. Tab restores the keyboard indicator. [Greenhouse regression walkthrough](../../tests/browser/greenhouse.py)
