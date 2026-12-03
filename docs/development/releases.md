@@ -2,6 +2,12 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.94 · Living room sky
+
+The sun and moon appear only through the living room window. The studio and greenhouse keep their day and night sky colours, cloud movement and stars. The room camera and greenhouse doorway use the same scenery.
+
+A Chromium canvas comparison at 09:00 and 21:00 matched the prior living room pixel for pixel and verified that the studio and greenhouse sun and crescent pixels were removed. All 213 unit tests and the installed update from 0.1.93 passed. The live HTML, release descriptor, entry bundle, worker and manifest matched the build. GitHub `0f9884d`, Sites version 154, source `0b9d3cd36f2251e4d3b95211cc4a69bc690ee386`, deployment `appgdep_6b10d511307c8191a052831f54349c0c`.
+
 ## Plantigochi 0.1.93 · One garden
 
 Garden navigation, placement and the iSEED camera end at the greenhouse. The living room has 41 plant spots, the studio 45 and the greenhouse 48. Existing saves and imported backups recover residents and furnishings from retired suites into Inventory, including frame photos. Store plant only frees a spot while preserving watering history, collection credit and the pot on its surface. The player and developer guides also correct earlier care, parcel and tutorial instructions.
