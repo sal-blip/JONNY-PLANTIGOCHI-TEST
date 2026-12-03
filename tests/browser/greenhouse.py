@@ -2,6 +2,7 @@
 import os
 from parcel_steps import unwrap_to_place
 from pathlib import Path
+from time import time
 from playwright.sync_api import expect, sync_playwright
 from dew_lesson import READ_PLANT, sprout_fixture
 from scene_music import SEED_SETUP, context_for, taps
@@ -57,11 +58,28 @@ with sync_playwright() as pw:
     assert abs(center-95/160)<.015,center
 
     # Watch the camera during the finger stroke as well as the final location.
-    def cross(start,end,destination):
-        page.evaluate("""() => {
+    def held_swipe(start,end):
+        cdp=ctx.new_cdp_session(page)
+        try:
+            def touch(kind,x,y):
+                cdp.send('Input.dispatchTouchEvent',dict(type=kind,touchPoints=[] if kind=='touchEnd' else [dict(x=x,y=y)],timestamp=time()))
+            touch('touchStart',*start)
+            page.wait_for_timeout(460)
+            for fraction in (.25,.5,.75,1):
+                touch('touchMove',*(a+(b-a)*fraction for a,b in zip(start,end)))
+                page.wait_for_timeout(95)
+            trace=page.evaluate('window.crossingTrace')
+            assert trace['drift']<=trace['allowed']+1,trace
+            assert page.locator('.greenhouse-curtain').is_hidden()
+            touch('touchEnd',*end)
+        finally:
+            cdp.detach()
+
+    def cross(start,end,destination,held=False,allowed=0):
+        page.evaluate("""allowed => {
           const stage=document.querySelector('.room-picture'), veil=document.querySelector('.greenhouse-curtain');
           const origin=stage.scrollLeft, frame=stage.querySelector('.room-frame');
-          const trace=window.crossingTrace={drift:0,black:null,fadeOut:false,fadeIn:false};
+          const trace=window.crossingTrace={drift:0,allowed,black:null,fadeOut:false,fadeIn:false};
           const motion=()=>{trace.drift=Math.max(trace.drift,Math.abs(stage.scrollLeft-origin))};
           document.addEventListener('pointermove',motion);
           const observer=new MutationObserver(()=>{
@@ -77,16 +95,32 @@ with sync_playwright() as pw:
             if(trace.black===null || !veil.hidden)requestAnimationFrame(sample);
           }
           requestAnimationFrame(sample);
-        }""")
-        swipe(page,start,end)
+        }""",allowed)
+        if held: held_swipe(start,end)
+        else: swipe(page,start,end)
         expect(destination).to_be_visible()
         expect(page.locator('.greenhouse-curtain')).to_be_hidden()
         trace=page.evaluate("window.crossingTrace")
-        assert trace['drift']<=1 and trace['black']>=.99 and trace['fadeOut'] and trace['fadeIn'],trace
+        assert trace['drift']<=allowed+1 and trace['black']>=.99 and trace['fadeOut'] and trace['fadeIn'],trace
 
     cross((290,108),(150,108),page.get_by_role('button',name='Plant studio',exact=True))
     cross((110,370),(250,370),door)
     assert abs(door.bounding_box()['x']-bounds['x'])<=1
+
+    cross((290,108),(150,108),page.get_by_role('button',name='Plant studio',exact=True),held=True)
+    cross((110,370),(250,370),door,held=True)
+
+    # Approach from the studio in one long drag. The camera can reveal the door,
+    # but must stop there even when the finger continues toward the next suite.
+    stage=page.locator('.room-picture')
+    threshold=stage.evaluate("e=>e.scrollLeft")
+    page.emulate_media(reduced_motion='reduce')
+    taps(page,'Previous room')
+    approach=threshold-stage.evaluate("e=>e.scrollLeft")
+    assert 0<approach<270,approach
+    page.emulate_media(reduced_motion='no-preference')
+    cross((350,108),(35,108),page.get_by_role('button',name='Plant studio',exact=True),held=True,allowed=approach)
+    cross((110,370),(250,370),door,held=True)
 
     # A swipe restores focus to the door. It should only display a ring for keyboard input.
     expect(door).to_be_focused()
