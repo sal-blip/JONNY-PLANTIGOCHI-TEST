@@ -26,6 +26,10 @@ with sync_playwright() as pw:
     ]):
         plant['graduates'].append(dict(id=f'bench-{i}',name=species,species=species,source='shop',
             generation=1,plantedAt=1,movedAt=2,slot='greenhouse/'+slot))
+    # Unlock the next suite so a pan past the doorway would reveal another room.
+    for slot in range(4):
+        plant['graduates'].append(dict(id=f'indoor-{slot}', name='Fern',species='monstera',
+            generation=1,plantedAt=1,movedAt=2,slot=slot))
     page.goto(blank)
     page.evaluate(SEED_SETUP,plant)
     page.goto(url)
@@ -52,14 +56,51 @@ with sync_playwright() as pw:
     center=(bounds['x']+bounds['width']/2-passage['x'])/passage['width']
     assert abs(center-95/160)<.015,center
 
-    # A second left swipe enters; a right swipe returns to the same framing.
-    swipe(page,(290,108),(150,108))
-    expect(page.get_by_role('button',name='Plant studio',exact=True)).to_be_visible()
-    expect(page.locator('.greenhouse-curtain')).to_be_hidden()
-    swipe(page,(110,370),(250,370))
-    expect(door).to_be_visible()
-    expect(page.locator('.greenhouse-curtain')).to_be_hidden()
+    # Watch the camera during the finger stroke as well as the final location.
+    def cross(start,end,destination):
+        page.evaluate("""() => {
+          const stage=document.querySelector('.room-picture'), veil=document.querySelector('.greenhouse-curtain');
+          const origin=stage.scrollLeft, frame=stage.querySelector('.room-frame');
+          const trace=window.crossingTrace={drift:0,black:null,fadeOut:false,fadeIn:false};
+          const motion=()=>{trace.drift=Math.max(trace.drift,Math.abs(stage.scrollLeft-origin))};
+          document.addEventListener('pointermove',motion);
+          const observer=new MutationObserver(()=>{
+            if(frame.isConnected)return;
+            trace.black=Number(getComputedStyle(veil).opacity);
+            document.removeEventListener('pointermove',motion);
+            observer.disconnect();
+          });
+          observer.observe(stage,{subtree:true,childList:true});
+          function sample(){
+            const opacity=Number(getComputedStyle(veil).opacity);
+            if(!veil.hidden && opacity>0 && opacity<1)trace[frame.isConnected?'fadeOut':'fadeIn']=true;
+            if(trace.black===null || !veil.hidden)requestAnimationFrame(sample);
+          }
+          requestAnimationFrame(sample);
+        }""")
+        swipe(page,start,end)
+        expect(destination).to_be_visible()
+        expect(page.locator('.greenhouse-curtain')).to_be_hidden()
+        trace=page.evaluate("window.crossingTrace")
+        assert trace['drift']<=1 and trace['black']>=.99 and trace['fadeOut'] and trace['fadeIn'],trace
+
+    cross((290,108),(150,108),page.get_by_role('button',name='Plant studio',exact=True))
+    cross((110,370),(250,370),door)
     assert abs(door.bounding_box()['x']-bounds['x'])<=1
+
+    # A swipe restores focus to the door. It should only display a ring for keyboard input.
+    expect(door).to_be_focused()
+    assert door.evaluate("e=>getComputedStyle(e).outlineStyle")== 'none'
+    assert door.evaluate("e=>getComputedStyle(e).boxShadow")== 'none'
+    page.keyboard.press('Tab')
+    page.keyboard.press('Shift+Tab')
+    expect(door).to_be_focused()
+    assert door.evaluate("e=>getComputedStyle(e).outlineStyle") not in ('none','hidden')
+
+    # Some phone browsers retain :focus-visible when a swipe moves focus.
+    # Switch input modality while leaving native keyboard focus on the door.
+    page.evaluate("window.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'}))")
+    assert door.evaluate("e=>e.matches(':focus-visible') && getComputedStyle(e).outlineStyle==='none' && getComputedStyle(e).boxShadow==='none'")
 
     # Tap near the recessed pull on the near jamb at phone scale.
     bounds=door.bounding_box()

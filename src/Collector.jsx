@@ -681,7 +681,10 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     // Stop an in-flight room transition at the position the player touched.
     pendingArrival.current=null;
     el.scrollTo({left:el.scrollLeft,behavior:'instant'});
-    gesture.current={started:e.timeStamp,pointer:e.pointerId,pointerType:e.pointerType,x:e.clientX,y:e.clientY,button,plant:collection.get(slot),mode:null,edge:0,left:stage.current.scrollLeft,top:stage.current.scrollTop};
+    // Decide at touch-down, before a drag can scroll into an unlocked room beyond the door.
+    const atDoor=button?.hasAttribute('data-greenhouse-door') || Math.abs(el.scrollLeft-roomLeft(doorway))<=camera.current*.10;
+    const doorDirection=gardenTour || guidingPot?0:inGreenhouse?1:atDoor?-1:0;
+    gesture.current={doorDirection,panX:e.clientX,started:e.timeStamp,pointer:e.pointerId,pointerType:e.pointerType,x:e.clientX,y:e.clientY,button,plant:collection.get(slot),mode:null,edge:0,left:stage.current.scrollLeft,top:stage.current.scrollTop};
     if(!button)stage.current.setPointerCapture(e.pointerId);
   }
   function clearEdge(){clearInterval(edge.current);edge.current=null;}
@@ -692,8 +695,19 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
       if(Math.max(Math.abs(dx),Math.abs(dy))<7)return;
       g.firstMotion=e.timeStamp;
       g.mode=inHand && g.plant?.id===inHand.id?'plant':Math.abs(dx)>Math.abs(dy)?'pan':'vertical';
+      if(g.mode==='pan' && g.doorDirection===Math.sign(dx) && e.timeStamp-g.started<=160)g.mode='door';
       stage.current.setPointerCapture(e.pointerId);ignoreClick.current=true;
       relax();
+    }
+    if(g.mode==='door'){
+      // Reserve a quick outward stroke for the fade. A long glide or reversal
+      // can take over from the last finger position without moving the camera back.
+      if(e.timeStamp-g.started<=350 && dx*g.doorDirection>=0){
+        g.panX=e.clientX;
+        g.lastMotion=e.timeStamp;
+        return;
+      }
+      g.mode='pan';g.doorDirection=0;
     }
     if(g.mode==='plant'){
       setGhost({x:e.clientX,y:e.clientY});setDropOver(hit(e.clientX,e.clientY));
@@ -708,7 +722,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
       }
     }else if(g.mode==='pan'){
       g.lastMotion=e.timeStamp;
-      stage.current.scrollLeft=panLeft(g.left-dx);
+      stage.current.scrollLeft=panLeft(g.left+g.panX-e.clientX);
     }
     else if(stage.current.scrollHeight>stage.current.clientHeight+1)stage.current.scrollTop=g.top-dy;
   }
@@ -730,23 +744,21 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     }
     setGhost(null);setDropOver(null);
     if(stage.current.hasPointerCapture(e.pointerId))stage.current.releasePointerCapture(e.pointerId);
-    if(g.mode==='pan' && !cancelled){
+    if((g.mode==='pan' || g.mode==='door') && !cancelled){
       const el=stage.current,dx=e.clientX-g.x,duration=e.timeStamp-g.started;
       const quickSwipe=Math.abs(dx)>=36 && Math.abs(dx)>1.35*Math.abs(e.clientY-g.y)
         && g.firstMotion-g.started<=160 && duration<=350 && e.timeStamp-g.lastMotion<=110
         && Math.abs(dx)>=duration*.32;
-      const throughDoor=inGreenhouse?dx>0:dx<0 && Math.abs(g.left-roomLeft(doorway))<=camera.current*.10;
-      if(quickSwipe && throughDoor && !gardenTour && !guidingPot){
-        el.scrollLeft=g.left;
-        void passDoor();
+      if(g.mode==='door'){
+        if(quickSwipe && Math.sign(dx)===g.doorDirection)void passDoor();
       }else if(quickSwipe && !placing){
         // Use the actual camera position at touch-down, even between scroll renders.
         const {previous,next}=neighbors(g.left);
         const destination=dx<0?next:previous;
         if(destination!==null)travel(destination);
-        else el.scrollLeft=panLeft(g.left-dx);
+        else el.scrollLeft=panLeft(g.left+g.panX-e.clientX);
       }else{
-        el.scrollLeft=panLeft(g.left-dx);
+        el.scrollLeft=panLeft(g.left+g.panX-e.clientX);
         if(!placing)onRoomVisit?.(roomAt((el.scrollLeft+el.clientWidth/2)/camera.current));
       }
     }else if(g.mode==='plant'){

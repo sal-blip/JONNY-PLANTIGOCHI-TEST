@@ -227,7 +227,7 @@ export default function RoomView({stage,index,frameIndex=index,onDoor,onScreen,r
           data-scene-object="" data-destination={open?'':undefined} data-exchange={exchange?'':undefined} disabled={blocked} aria-label={label} title={label}
           style={{left:left/ROOM_WIDTH*100+'%',top:top/ROOM_HEIGHT*100+'%',width:(right-left)/ROOM_WIDTH*100+'%',height:(bottom-top)/ROOM_HEIGHT*100+'%',
             ...(open && {'--marker-x':(x-left)/(right-left)*100+'%','--marker-y':(y-top)/(bottom-top)*100+'%'})}}
-          onFocus={e=>{if(e.currentTarget.matches(':focus-visible'))setFocused(focus);}}
+          onFocus={e=>{if(e.currentTarget.matches(':focus-visible:not([data-pointer-navigation] *)'))setFocused(focus);}}
           onBlur={()=>setFocused(null)} onPointerDown={()=>setFocused(null)} onClick={click}>
           {open && <span className="placement-pulse" aria-hidden="true"/>}
           {exchange && <ArrowLeftRight className="room-exchange-mark" aria-hidden="true"/>}

@@ -77,8 +77,12 @@
   outline-offset: -3px;
   box-shadow: inset 0 0 0 2px #263c30;
 }
+/* Touch navigation restores DOM focus for accessibility. Some mobile browsers
+   keep :focus-visible on that control after a door or surface change. */
+[data-pointer-navigation] :is(button:not(.teaching-heart), a[href], summary):focus {
+  outline-style: none !important;
+}
 [data-pointer-navigation] .swipe-cue:focus {
-  outline: none;
   box-shadow: none;
 }
 @media (prefers-reduced-motion: no-preference) {

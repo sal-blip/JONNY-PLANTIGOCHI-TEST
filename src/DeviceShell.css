@@ -47,7 +47,7 @@
   touch-action: none;
   outline: none;
 }
-.chain-eyelet:focus-visible {
+.chain-eyelet:focus-visible:not([data-pointer-navigation] *) {
   stroke: #f4f9d5;
   stroke-width: 2.5px;
 }
