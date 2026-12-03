@@ -62,7 +62,8 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
   const allowMailbox=!plant.tutorial || (plant.tutorial.step==='pot' && Boolean(deliveries?.length));
   const [openedParcel,setOpenedParcel]=useState(null);
   const curtain=useRef(null),crossing=useRef(false);
-  const count=inGreenhouse?1:gardenViews(graduates);
+  const indoorCount=gardenViews(graduates);
+  const count=inGreenhouse?1:indoorCount;
   const stops=useMemo(()=>{
     const rooms=Array.from({length:count},(_,i)=>i);
     if(!inGreenhouse && count>=2)rooms.splice(2,0,doorway);
@@ -71,7 +72,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
   const [room,setRoom]=useState(0);
   const page=clamp(room,count-1);
   const currentView=inGreenhouse?GREENHOUSE:page;
-  const [roomLinks,setRoomLinks]=useState({previous:null,next:1});
+  const [cameraLinks,setRoomLinks]=useState({previous:null,next:1});
   const [slot,setSlot]=useState(null),[notice,setNotice]=useState('');
   const [carry,setCarry]=useState(null),[busy,setBusy]=useState(false),[graduating,setGraduating]=useState(null);
   const [panel,setPanel]=useState(null),[ghost,setGhost]=useState(null),[cat,setCat]=useState(false);
@@ -162,10 +163,14 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     return clamp(Math.floor(logical),count-1);
   }
   function neighbors(left){
+    if(inGreenhouse)return {previous:doorway,next:indoorCount>2?2:null};
     const availableStops=entryNavigation.current?[entryway,...stops]:stops;
+    const previous=availableStops.findLast(stop=>roomLeft(stop)<left-2)??null;
+    const next=availableStops.find(stop=>roomLeft(stop)>left+2)??null;
+    const doorLeft=roomLeft(doorway);
     return {
-      previous:availableStops.findLast(stop=>roomLeft(stop)<left-2)??null,
-      next:availableStops.find(stop=>roomLeft(stop)>left+2)??null
+      previous:previous===doorway && left>doorLeft+2?GREENHOUSE:previous,
+      next:Math.abs(left-doorLeft)<=2?GREENHOUSE:next
     };
   }
   function panLeft(left){
@@ -214,7 +219,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     const observer=new ResizeObserver(size);observer.observe(el);
     window.addEventListener('resize',size);
     return ()=>{observer.disconnect();window.removeEventListener('resize',size);};
-  },[count,inGreenhouse]);
+  },[indoorCount,inGreenhouse]);
   useLayoutEffect(()=>{
     const el=stage.current;
     const left=panLeft(el.scrollLeft);
@@ -358,7 +363,11 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     return clamp(left,el.scrollWidth-el.clientWidth);
   }
   function travel(n,instant=false){
-    if(n===null || !camera.current)return;
+    if(n===null || !camera.current || crossing.current)return;
+    if(n===GREENHOUSE || inGreenhouse){
+      if(!gardenTour && !guidingPot)void crossDoor(n);
+      return;
+    }
     relax();
     const target=n,el=stage.current;
     setCat(false);setSlot(null);setPreview(null);setNotice('');setDropOver(null);
@@ -386,13 +395,14 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
       cameraCenter.current=(el.scrollLeft+el.clientWidth/2)/camera.current;
     }
   }
-  async function passDoor(){
+  function passDoor(){return crossDoor(inGreenhouse?doorway:GREENHOUSE);}
+  async function crossDoor(destination){
     if(crossing.current || busy || pending.current)return;
     crossing.current=true;
     const veil=curtain.current,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
     veil.style.opacity='0';veil.hidden=false;
     try{
-      if(!inGreenhouse && !reduce){
+      if(!inGreenhouse && !reduce && stage.current.scrollLeft<=roomLeft(doorway)+2){
         const passageCanvas=stage.current.querySelector('.studio-passage canvas');
         if(!passageCanvas)return;
         // Frame one glazed corner at the same eye level as the studio.
@@ -417,8 +427,10 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
       if(!reduce)await veil.animate([{opacity:0},{opacity:1}],{duration:250,easing:'ease-in'}).finished;
       if(!mounted.current)return;
       veil.style.opacity='1';
-      goToView(inGreenhouse?doorway:GREENHOUSE);
-      const focus=stage.current.closest('.collector').querySelector(inGreenhouse?'[data-greenhouse-door]':'[data-leave-greenhouse]');
+      goToView(destination);
+      const selector=destination===GREENHOUSE?'[data-leave-greenhouse]':destination===doorway?'[data-greenhouse-door]':
+        placing?'[aria-label="Previous placement room"]':'[data-room-direction="left"]';
+      const focus=stage.current.closest('.collector').querySelector(selector);
       focus?.focus({preventScroll:true});
       if(!reduce)await veil.animate([{opacity:1},{opacity:0}],{duration:420,easing:'ease-out'}).finished;
     }finally{veil.hidden=true;crossing.current=false;}
@@ -483,8 +495,8 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     setFrontOpen(!frontOpen);
   }
   function visitMailbox(){
-    if(inGreenhouse)goToView(0);
-    travel(entryway);
+    if(inGreenhouse)goToView(entryway);
+    else travel(entryway);
     if(frontVisible && !frontOpen)toggleFrontDoor();
   }
   function previewParcel(event){
@@ -686,7 +698,8 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     const left=el.scrollLeft,doorLeft=roomLeft(doorway);
     const atDoor=button?.hasAttribute('data-greenhouse-door') || Math.abs(left-doorLeft)<=camera.current*.10;
     const panLimit=inGreenhouse?0:atDoor?left:left<=doorLeft?doorLeft:Infinity;
-    gesture.current={panLimit,started:e.timeStamp,pointer:e.pointerId,pointerType:e.pointerType,x:e.clientX,y:e.clientY,button,plant:collection.get(slot),mode:null,edge:0,left,top:el.scrollTop};
+    const panFloor=!inGreenhouse && left>doorLeft+2 && count>2?Math.min(left,roomLeft(2)):0;
+    gesture.current={panLimit,panFloor,started:e.timeStamp,pointer:e.pointerId,pointerType:e.pointerType,x:e.clientX,y:e.clientY,button,plant:collection.get(slot),mode:null,edge:0,left,top:el.scrollTop};
     if(!button)stage.current.setPointerCapture(e.pointerId);
   }
   function clearEdge(){clearInterval(edge.current);edge.current=null;}
@@ -713,7 +726,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
       }
     }else if(g.mode==='pan'){
       g.lastMotion=e.timeStamp;
-      stage.current.scrollLeft=panLeft(Math.min(g.panLimit,g.left-dx));
+      stage.current.scrollLeft=panLeft(Math.max(g.panFloor,Math.min(g.panLimit,g.left-dx)));
     }
     else if(stage.current.scrollHeight>stage.current.clientHeight+1)stage.current.scrollTop=g.top-dy;
   }
@@ -740,18 +753,19 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
       const quickSwipe=Math.abs(dx)>=36 && Math.abs(dx)>1.35*Math.abs(e.clientY-g.y)
         && g.firstMotion-g.started<=160 && duration<=350 && e.timeStamp-g.lastMotion<=110
         && Math.abs(dx)>=duration*.32;
-      const beyondDoor=inGreenhouse?dx:g.left-dx-g.panLimit;
+      const fromNextSuite=g.panFloor>0 && dx>0;
+      const beyondDoor=inGreenhouse?dx:fromNextSuite?g.panFloor-(g.left-dx):g.left-dx-g.panLimit;
       if(!gardenTour && !guidingPot && beyondDoor>=36 && Math.abs(dx)>1.35*Math.abs(e.clientY-g.y)){
-        el.scrollLeft=panLeft(Math.min(g.panLimit,g.left-dx));
+        el.scrollLeft=panLeft(Math.max(g.panFloor,Math.min(g.panLimit,g.left-dx)));
         void passDoor();
       }else if(quickSwipe && !placing){
         // Use the actual camera position at touch-down, even between scroll renders.
         const {previous,next}=neighbors(g.left);
         const destination=dx<0?next:previous;
         if(destination!==null)travel(destination);
-        else el.scrollLeft=panLeft(Math.min(g.panLimit,g.left-dx));
+        else el.scrollLeft=panLeft(Math.max(g.panFloor,Math.min(g.panLimit,g.left-dx)));
       }else{
-        el.scrollLeft=panLeft(Math.min(g.panLimit,g.left-dx));
+        el.scrollLeft=panLeft(Math.max(g.panFloor,Math.min(g.panLimit,g.left-dx)));
         if(!placing)onRoomVisit?.(roomAt((el.scrollLeft+el.clientWidth/2)/camera.current));
       }
     }else if(g.mode==='plant'){
@@ -805,6 +819,10 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
   }
   const available=active && !globalMenuOpen;
   const guidingPot=Boolean(starterPurchase.current && shopMove);
+  const roomLinks=gardenTour || guidingPot?{
+    previous:cameraLinks.previous===GREENHOUSE?null:cameraLinks.previous,
+    next:cameraLinks.next===GREENHOUSE?null:cameraLinks.next
+  }:cameraLinks;
   return <section className="collector" aria-label="Collector garden" aria-hidden={!available || undefined} inert={!available?'':undefined}
     data-guiding-pot={guidingPot?'':undefined} data-room-hud={available?'':undefined} data-room-placing={placing?'':undefined} data-room-blocked={!available || panel || busy || gardenTour?'':undefined}
     onPointerDownCapture={e=>{if(e.isPrimary)ignoreClick.current=false;}}

@@ -75,7 +75,7 @@ with sync_playwright() as pw:
         finally:
             cdp.detach()
 
-    def cross(start,end,destination,held=False,allowed=0):
+    def cross(start,end,destination,held=False,allowed=0,action=None):
         page.evaluate("""allowed => {
           const stage=document.querySelector('.room-picture'), veil=document.querySelector('.greenhouse-curtain');
           const origin=stage.scrollLeft, frame=stage.querySelector('.room-frame');
@@ -96,7 +96,8 @@ with sync_playwright() as pw:
           }
           requestAnimationFrame(sample);
         }""",allowed)
-        if held: held_swipe(start,end)
+        if action: action()
+        elif held: held_swipe(start,end)
         else: swipe(page,start,end)
         expect(destination).to_be_visible()
         expect(page.locator('.greenhouse-curtain')).to_be_hidden()
@@ -136,6 +137,19 @@ with sync_playwright() as pw:
     page.evaluate("window.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'}))")
     assert door.evaluate("e=>e.matches(':focus-visible') && getComputedStyle(e).outlineStyle==='none' && getComputedStyle(e).boxShadow==='none'")
 
+    # The door is the next chevron stop even with another unlocked suite.
+    forward=page.get_by_role('button',name='Next room',exact=True)
+    back=page.get_by_role('button',name='Previous room',exact=True)
+    exit_door=page.get_by_role('button',name='Plant studio',exact=True)
+    expect(forward).to_have_attribute('title','Greenhouse')
+    cross(None,None,exit_door,action=forward.tap)
+    expect(forward).to_have_attribute('title','Living room 2')
+    cross(None,None,page.get_by_role('img',name='Living room 2 with',exact=False),action=forward.tap)
+    expect(back).to_have_attribute('title','Greenhouse')
+    cross(None,None,exit_door,action=lambda: page.keyboard.press('ArrowLeft'))
+    cross(None,None,door,action=back.tap)
+    assert abs(door.bounding_box()['x']-bounds['x'])<=1
+
     # Tap near the recessed pull on the near jamb at phone scale.
     bounds=door.bounding_box()
     door.tap(position={'x':bounds['width']*.82,'y':bounds['height']*.57})
@@ -165,7 +179,7 @@ with sync_playwright() as pw:
     assert 0<bounds['x']<width-bounds['width']-30,bounds
     taps(page,'Open iSEED','Shop','Maneki-neko · 30 coins','Buy')
     unwrap_to_place(page)
-    taps(page,'Next placement room','Next placement room','Enter greenhouse')
+    taps(page,'Next placement room','Next placement room','Next placement room')
     expect(page.locator('.greenhouse-curtain')).to_be_hidden()
     expect(page.locator('[data-destination]')).to_have_count(40)
     taps(page,'Place at Lower entrance bench, left, spot 2','Place here')
@@ -184,6 +198,18 @@ with sync_playwright() as pw:
     taps(page,'Take photo','Open captured photos')
     expect(page.get_by_alt_text('Selected garden photo')).to_be_visible()
     assert not errors,errors
+    # A smaller garden can enter through the same chevron and ends at the greenhouse.
+    small_ctx, url, blank=context_for(browser, str(Path('dist').resolve()))
+    fresh=small_ctx.new_page()
+    fresh.goto(blank)
+    fresh.evaluate(SEED_SETUP,{**plant,'graduates':[]})
+    fresh.goto(url)
+    taps(fresh,'Open garden','Next room','Next room','Next room')
+    expect(fresh.get_by_role('button',name='Plant studio',exact=True)).to_be_visible()
+    expect(fresh.locator('[data-room-direction=right]')).to_be_disabled()
+    taps(fresh,'Previous room')
+    expect(fresh.get_by_role('button',name='Next room',exact=True)).to_have_attribute('title','Greenhouse')
+    small_ctx.close()
     if os.getenv('GARDEN_SCREENSHOTS'):
         night=page.evaluate("() => {const d=new Date();d.setHours(21,30,0,0);return d.toISOString()}")
         page.clock.set_fixed_time(night)
