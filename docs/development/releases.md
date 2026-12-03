@@ -2,6 +2,12 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.92 · Greenhouse doorway chevrons
+
+The next-room chevrons at the studio door enter the greenhouse through the door fade. In a garden with extra suites, the next stop inside the greenhouse is Living room 2. The previous-room chevrons reverse those steps. Keyboard and placement navigation use the same destinations.
+
+Mobile Chromium verified entry with and without an extra suite, the fully covered scene change, return navigation, placement and the garden tutorial. All 213 unit tests and the installed update from 0.1.91 passed. The public HTML, release descriptor, entry bundle, manifest and service worker matched the package. Physical phone confirmation is pending. GitHub `469fb82`, Sites version 152, source `0d6fd985c1fe217ada577f30d8cdc34015d1f950`, deployment `appgdep_6b10d056c85881919f686f9294115ed2`. [Greenhouse regression](../../tests/browser/greenhouse.py)
+
 ## Plantigochi 0.1.91 · Held greenhouse swipes
 
 A held drag in the studio now stops at the greenhouse wall. Continuing the stroke toward the greenhouse and releasing opens the door through the existing fade. A held return stroke also works. Numbered rooms beyond the studio remain reachable with the navigation chevrons.
