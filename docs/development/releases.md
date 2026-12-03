@@ -2,6 +2,12 @@
 
 Use this record to trace the source and verification for a player-facing release. Add the next verified release above the previous one. For each entry, identify what players received, its GitHub revision, the matching Sites source revision and version, verification results, and any outstanding device checks. [Release procedure](pwa-and-release.md#release-and-verify)
 
+## Plantigochi 0.1.90 · Greenhouse swipe and touch focus
+
+With an extra suite unlocked, a 140-pixel entry swipe used to drag the garden the full 140 pixels before the door animation. A quick doorway gesture now reserves the stroke for entry or exit. Both fades play and the room switches at full opacity. Touch navigation suppresses the keyboard focus rectangle when focus returns to the door or toy controls. Tab restores the keyboard indicator. [Greenhouse regression walkthrough](../../tests/browser/greenhouse.py)
+
+Game commit `83da47a` shipped in Sites version 150 from `062ec86a8627f8a15b9616a81250bb903a3da780`, deployment `appgdep_6b10c9b6682c8191951178d525fcf058`. All 213 unit tests passed. Mobile Chromium exercised entry and exit by swipe and tap, the door and toy focus rings, garden surface gestures, placement and the installed update from 0.1.89. Public release metadata, HTML, manifest, JS, CSS and service worker matched the package. Physical phone verification is pending.
+
 ## Plantigochi 0.1.89 · Monstera garden artwork
 
 The seed-grown Monstera unfurls a pale green leaf in the garden. The shop Monstera Albo has an ivory half-moon leaf in its shop portrait and planted form. Existing specimens use the new artwork when the app updates. [Shop and windowsill comparison](../art-review/shop-monstera-albo/comparison.png)
