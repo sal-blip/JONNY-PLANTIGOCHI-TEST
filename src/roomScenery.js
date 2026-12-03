@@ -213,7 +213,7 @@ export function paintGreenhouseView(ctx,light,above,time){
   ctx.fillStyle=css(tones[0]);ctx.fillRect(0,-above,400,above+180);
   ctx.save();ctx.translate(0,-41);ctx.scale(2,1.98);
   const skyBrush=tools(ctx,c=>c);
-  skyField(skyBrush,200,114,light,false,tones);
+  skyField(skyBrush,200,114,light,tones);
   clouds(skyBrush,200,time,false,tones);
   ctx.restore();
   greenhouseTrees(b,time);
@@ -358,16 +358,21 @@ function skyFor(hour){
   const a=skyPhases[j-1],b=skyPhases[j],t=(h-a[0])/(b[0]-a[0]);
   return [1,2,3,4].map(i=>blend(rgb(a[i]),rgb(b[i]),t));
 }
-function skyField({r,p,o},w,h,L,studio,[sky,horizon]) {
+function skyField({r},w,h,L,[sky,horizon]) {
   for(let py=0;py<h;py+=3)r(0,py,w,3,css(blend(sky,horizon,py/h)));
+  if(L.day<=.36){
+    for(let i=0;i<21;i++){const px=hash(i+9)%w,py=4+hash(i+62)%(h/2);
+      r(px,py,1,1,i%5?'rgb(170,177,192)':'rgb(225,222,202)');}
+  }
+}
+
+function livingRoomSunOrMoon({o,p},w,L,[,horizon]){
   if(L.day>.36){
     const sunX=19+(L.hour+2)%16*(w-42)/16,sunY=11+Math.abs(L.hour-12)*2;
     o(sunX,sunY,7,7,css(blend(horizon,[255,240,186],.75)));o(sunX,sunY,5,5,'rgb(255,246,202)');
   }else{
-    const mx=w*(studio?.34:.7);
+    const mx=w*.7;
     p([mx-4,8,mx,7,mx-1,11,mx,14,mx+4,16,mx+6,16,mx+3,19,mx,19,mx-5,16,mx-6,12], 'rgb(232,227,192)');
-    for(let i=0;i<21;i++){const px=hash(i+9)%w,py=4+hash(i+62)%(h/2);
-      r(px,py,1,1,i%5?'rgb(170,177,192)':'rgb(225,222,202)');}
   }
 }
 
@@ -473,7 +478,10 @@ function viewOutside(ctx,raw,x,y,w,h,L,moment,studio,drift,withMaple=true){
     }
     ctx.drawImage(buffer,0,0);
   }
-  layer('sky',brush=>skyField(brush,w,h,L,studio,tones));
+  layer('sky',brush=>{
+    skyField(brush,w,h,L,tones);
+    if(!studio)livingRoomSunOrMoon(brush,w,L,tones);
+  });
   clouds(raw,w,moment,studio,tones);
   // Overscan the cached terrain so camera drift never exposes a blank edge.
   ctx.save();ctx.translate(drift-8,0);
