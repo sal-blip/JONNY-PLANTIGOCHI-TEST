@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {growthOrder,newPlant,wake,care,company,graduate,chooseSeed,replant,moodOf,earnedAt,readPlant,gardenSoil,waterGardenPlant,relocateGraduate,HOUR as H,DAY,WEEK} from '../src/game.js';
+import {gardenRooms,placesFor,slotFor,canPlaceAt} from '../src/gardenLayout.js';
 import {loadSnapshot,SaveIssue} from '../src/gardenStore.js';
 import {reminderSchedule} from '../src/reminderSchedule.js';
 const sprout=()=>wake(care(newPlant(0),'water',0),H);
@@ -59,9 +60,9 @@ test('successive seven-day generations fill a room, graduate once and keep the w
     p=care(p,'water',start);p=wake(p,start+H);
     for(let h=5;h<168;h+=4)for(const action of ['water','sun','food'])p=care(p,action,start+h*H);
     p=wake(p,start+WEEK);assert.equal(p.stage,'grown');
-    const slot=generation-1,old=p.id,balance=p.gardenLife.balance;
+    const slot=slotFor(0,placesFor(0)[generation-1]),old=p.id,balance=p.gardenLife.balance;
     const grownSpecies=cycle[(generation-1)%cycle.length],nextSpecies=cycle[generation%cycle.length];
-    assert.equal(graduate(p,old,slot+12,start+WEEK),p);
+    assert.equal(graduate(p,old,12,start+WEEK),p);
     p=graduate(p,old,slot,start+WEEK);
     assert.equal(p.stage,'seed');assert.equal(p.generation,generation+1);assert.equal(p.graduates.length,generation);
     assert.ok(p.seedOffers.includes(nextSpecies));
@@ -74,35 +75,22 @@ test('successive seven-day generations fill a room, graduate once and keep the w
     assert.deepEqual(loadSnapshot(JSON.stringify(p),start+WEEK),p);
     assert.deepEqual(reminderSchedule(p,true).criticalDue,null);
   }
-  assert.deepEqual(p.graduates[0],first);assert.equal(p.graduates.at(-1).slot,cycle.length-1);
+  assert.deepEqual(p.graduates[0],first);assert.equal(p.graduates.at(-1).slot,slotFor(0,placesFor(0)[cycle.length-1]));
   const again=wake(p,p.plantedAt+300*DAY);assert.equal(again.stage,'seed');
   assert.equal(readPlant(JSON.stringify({...p,graduates:[first,first]})),null);
 });
 
-test('graduates can share a 48-plant apartment, move across views and round-trip without losing their identity',async()=>{
-  const {gardenViews,canPlaceAt}=await import('../src/gardenLayout.js');
-  const {relocateGraduate}=await import('../src/game.js');
-  let p=newPlant(0);
-  assert.equal(gardenViews([]),2);
-  for(let i=0;i<45;i++){
-    const mature={...p,stage:'grown',earned:WEEK,wateredAt:0,lastDrink:WEEK,litAt:WEEK,fedAt:WEEK,companyAt:WEEK};
-    p=graduate(mature,mature.id,i,WEEK);
-    assert.equal(p.graduates.length,i+1);
-  }
-  assert.equal(gardenViews(p.graduates),8);
-  const original=p.graduates[0];
-  const moved=relocateGraduate(p,original.id,0,46);
-  assert.deepEqual(moved.graduates[0],{...original,slot:46});
-  assert.equal(moved.id,p.id);assert.equal(moved.graduates.length,45);
-  assert.deepEqual(readPlant(JSON.stringify(moved),WEEK).graduates,moved.graduates);
-  assert.equal(relocateGraduate(moved,original.id,0,47),moved);
-  assert.equal(relocateGraduate(moved,original.id,46,2),moved);
-  assert.equal(relocateGraduate(moved,original.id,46,48),moved);
-  assert.equal(canPlaceAt(moved.graduates,0),true);
+test('a full collection uses only the authored rooms',()=>{
+  const slots=gardenRooms.flatMap(view=>placesFor(view).map(spot=>slotFor(view,spot)));
+  const graduates=slots.map(slot=>({slot}));
+  assert.deepEqual(gardenRooms,[0,1,'greenhouse']);
+  assert.equal(new Set(slots).size,134);
+  for(const slot of [...slots,12,'2/front-left',999])assert.equal(canPlaceAt(graduates,slot),false);
+  assert.deepEqual(placesFor(2),[]);
 });
 
 test('old numbered pots and new surfaces share a collection and keep their addresses across a backup',async()=>{
-  const {placesFor,slotFor,viewForSlot,canPlaceAt,gardenViews}=await import('../src/gardenLayout.js');
+  const {placesFor,slotFor,viewForSlot,canPlaceAt}=await import('../src/gardenLayout.js');
   const {relocateGraduate}=await import('../src/game.js');
   let p=newPlant(0);
   const mature={...p,stage:'grown',earned:WEEK,wateredAt:0,lastDrink:WEEK,litAt:WEEK,fedAt:WEEK,companyAt:WEEK};
@@ -123,14 +111,12 @@ test('old numbered pots and new surfaces share a collection and keep their addre
   let second={...mature,id:p.id,generation:2,graduates:moved.graduates};
   second=graduate(second,second.id,'1/desk-end',WEEK);
   assert.equal(second.graduates[1].potStyle,undefined);
-  assert.equal(gardenViews(second.graduates),2);
   assert.deepEqual(readPlant(JSON.stringify(second),WEEK).graduates,second.graduates);
 });
 
-test('moving the last plant out of a sparse suite returns only its stranded furnishings',async()=>{
-  const {checkIn,itemsFromClosingRooms}=await import('../src/gardenEconomy.js');
-  const {gardenViews}=await import('../src/gardenLayout.js');
-  const {relocateGraduate}=await import('../src/game.js');
+test('retired rooms recover plants and belongings to inventory once, including paired pots and framed photos',async()=>{
+  const {checkIn}=await import('../src/gardenEconomy.js');
+  const {storeResident}=await import('../src/game.js');
   const seed=checkIn(newPlant(0),0);
   const outlier={id:'old-monstera',name:'Momo',species:'monstera',potStyle:1,generation:1,plantedAt:0,movedAt:1,slot:12};
   const photo={src:'data:image/jpeg;base64,/9j/AA==',width:2,height:2,x:43,y:67};
@@ -145,38 +131,21 @@ test('moving the last plant out of a sparse suite returns only its stranded furn
     {id:'visible-pot',sku:'terra',slot:6},
     {id:'bagged',sku:'neko',slot:null},
   ];
-  const raw=JSON.stringify({...seed,graduates:[outlier],gardenLife:{...seed.gardenLife,items}});
-  const before=loadSnapshot(raw,1);
-  assert.equal(gardenViews(before.graduates),4);
-  const after=relocateGraduate(before,outlier.id,12,0);
-  assert.equal(gardenViews(after.graduates),2);
-  const returned=['photo','turntable','numbered-pot','named-pot'];
-  const expected=items.map(item=>{
-    if(item.id==='source-pot')return {...item,slot:0};
-    if(returned.includes(item.id) || item.id==='target-pot')return {...item,slot:null};
-    return item;
-  });
-  assert.deepEqual(after.gardenLife,{...before.gardenLife,items:expected});
-  assert.deepEqual(after.graduates,[{...outlier,slot:0}]);
-  assert.deepEqual(loadSnapshot(JSON.stringify(after),1),after);
-  assert.deepEqual(itemsFromClosingRooms(before,after.graduates,12).map(item=>item.id),returned);
-  assert.deepEqual(before.gardenLife.items,items);
-  assert.equal(relocateGraduate(after,outlier.id,12,1),after);
-
-  // A second legacy resident keeps both outlying rooms available.
-  const neighbor={...outlier,id:'neighbor',slot:'2/front-right'};
-  const occupied={...before,graduates:[outlier,neighbor]};
-  const stillOpen=relocateGraduate(occupied,outlier.id,12,0);
-  assert.equal(gardenViews(stillOpen.graduates),4);
-  assert.deepEqual(itemsFromClosingRooms(occupied,stillOpen.graduates,12),[]);
-  assert.deepEqual(stillOpen.gardenLife.items.slice(0,4),items.slice(0,4));
-
-  // Closing rooms must also recover furnishings when the graduate has no purchased pot.
-  const bare={...before,gardenLife:{...before.gardenLife,items:items.filter(item=>item.id!=='source-pot')}};
-  const bareMove=relocateGraduate(bare,outlier.id,12,0);
-  assert.deepEqual(loadSnapshot(JSON.stringify(bareMove),1),bareMove);
-  assert.equal(bareMove.gardenLife.items.find(item=>item.id==='target-pot').slot,0);
-  assert.equal(bareMove.gardenLife.items.find(item=>item.id==='photo').slot,null);
+  const local={...outlier,id:'local',slot:0};
+  const fern={...outlier,id:'named',slot:'5/front-left',soilWateredAt:8};
+  const raw=JSON.stringify({...seed,graduates:[outlier,local,fern],gardenLife:{...seed.gardenLife,items}});
+  const migrated=loadSnapshot(raw,9);
+  assert.deepEqual(migrated.graduates,[local]);
+  assert.deepEqual(migrated.waitingPlants.map(g=>g.id),['old-monstera','named']);
+  assert.deepEqual(migrated.gardenLife.items,items.map((item,i)=>i<5?{...item,slot:null}:item));
+  assert.deepEqual(loadSnapshot(JSON.stringify(migrated),9),migrated);
+  const placed=graduate(migrated,'named','greenhouse/back-0-0',10);
+  assert.deepEqual(placed.graduates.at(-1),{...fern,slot:'greenhouse/back-0-0'});
+  assert.deepEqual(placed.gardenLife,migrated.gardenLife);
+  const stored=storeResident(placed,'named','greenhouse/back-0-0');
+  assert.deepEqual(loadSnapshot(JSON.stringify(stored),10),stored);
+  assert.equal(storeResident(stored,'named','greenhouse/back-0-0'),stored);
+  assert.equal(readPlant(raw.replace('5/front-left','5/missing'),9),null);
 });
 
 test('full growth queues the flare and earns a plant before picking a garden spot',()=>{
@@ -220,7 +189,7 @@ test('a grown plant from an earlier build gets a single inventory entry; interru
   assert.equal(readPlant(JSON.stringify(invalid),H),null);
 });
 
-test('repotting preserves both containers, rejects a changed pot and recovers a closing-room source',async()=>{
+test('repotting preserves both containers, rejects a changed destination pot',async()=>{
   const {checkIn,canRepotAt,destinationKey}=await import('../src/gardenEconomy.js');
   const {relocateGraduate}=await import('../src/game.js');
   const p=checkIn(newPlant(0),0);
@@ -238,8 +207,7 @@ test('repotting preserves both containers, rejects a changed pot and recovers a 
   assert.deepEqual(loadSnapshot(JSON.stringify(after),1),after);
   const changed={...start,gardenLife:{...start.gardenLife,items:[items[0],{...items[1],id:'different'}]}};
   assert.equal(relocateGraduate(changed,'momo',4,3,key),changed);
-  const distant={...start,graduates:[{...resident,slot:12}],gardenLife:{...start.gardenLife,items:[{...items[0],slot:12},items[1]]}};
-  assert.deepEqual(relocateGraduate(distant,'momo',12,3,key).gardenLife.items,[{...items[0],slot:null},items[1]]);
+
 });
 
 test('a pair move rechecks the chosen pot and the destination before displacing any item',async()=>{

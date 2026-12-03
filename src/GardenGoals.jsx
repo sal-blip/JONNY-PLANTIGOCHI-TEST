@@ -1,7 +1,7 @@
 import React,{useState} from 'react';
 import {ArrowRight,CalendarDays,Camera,Check,Heart,Leaf,Share2,Star,Trophy} from 'lucide-react';
 import {catalog,lifeOf,shopWishlist,windowsillShow} from './gardenEconomy.js';
-import {growthOrder,raisedSpecies} from './game.js';
+import {growthOrder,raisedSpecies,collectionPlants} from './game.js';
 import {achievementCatalog,achievementImage,achievementPath,vineTargets} from './achievementCatalog.js';
 import GameLink,{gameLink} from './GameLink.jsx';
 import './gardenGoals.css';
@@ -43,7 +43,8 @@ export default function GardenGoals({plant,now,pendingRewards,onRewards,onShop,o
   const entries=wallet.events.filter(event=>event.subject==='windowsill-show' && event.id.startsWith('windowsill-show/'));
   const latestEntry=entries.reduce((latest,entry)=>!latest || entry.id>latest.id?entry:latest,null);
   const activeShow=!entries.some(entry=>entry.id===show.id);
-  const firstHome=plant.graduates.some(item=>item.source!=='shop');
+  const collection=collectionPlants(plant);
+  const firstHome=collection.some(item=>item.source!=='shop' && item.movedAt!==undefined);
   const raised=raisedSpecies(plant);
   const count=growthOrder.filter(species=>raised.has(species)).length;
   const best=wallet.vineBest ?? 0;
@@ -51,7 +52,7 @@ export default function GardenGoals({plant,now,pendingRewards,onRewards,onShop,o
   const completedTarget=vineTargets.findLast(target=>target<=best);
   const placedPot=wallet.firstPotPlaced || wallet.items.some(item=>catalog[item.sku]?.kind==='pot' && item.slot!==null);
   const wishlist=shopWishlist(plant);
-  const owned=new Set([...plant.graduates,...(plant.waitingPlants ?? [])].filter(item=>item.source==='shop').map(item=>item.species));
+  const owned=new Set(collection.filter(item=>item.source==='shop').map(item=>item.species));
   for(const item of [...wallet.items,...(wallet.deliveries ?? [])])owned.add(item.sku);
   const openWishes=wishlist.filter(sku=>!owned.has(sku));
   const fulfilledWishes=wishlist.filter(sku=>owned.has(sku));

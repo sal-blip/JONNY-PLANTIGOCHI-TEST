@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {placesFor,slotFor,surfaceScale} from '../src/gardenLayout.js';
 import {decorPlaces} from '../src/roomShopArt.js';
 
-test('pots, plants and decorations inherit the depth of their furniture across suites',()=>{
-  for(const view of [0,1,2,3]){
+test('pots, plants and decorations inherit the depth of their furniture in both indoor rooms',()=>{
+  for(const view of [0,1]){
     const spots=placesFor(view);
     const decor=decorPlaces(view);
     for(const spot of spots){

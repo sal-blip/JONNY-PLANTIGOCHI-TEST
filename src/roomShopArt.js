@@ -10,7 +10,7 @@ const locations=[
 ];
 export function decorPlaces(view=0){
   if(view===GREENHOUSE)return [];
-  return locations[view%2].map(([key,name,x,y,size])=>{
+  return (locations[view] ?? []).map(([key,name,x,y,size])=>{
     const slot=view+'/decor-'+key;
     const spot=placesFor(view).find(p=>slotFor(view,p)===slot);
     const baseX=spot ? spot.x*400 : x,baseY=spot ? spot.baseY : y;

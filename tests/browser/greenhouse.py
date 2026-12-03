@@ -27,7 +27,7 @@ with sync_playwright() as pw:
     ]):
         plant['graduates'].append(dict(id=f'bench-{i}',name=species,species=species,source='shop',
             generation=1,plantedAt=1,movedAt=2,slot='greenhouse/'+slot))
-    # Unlock the next suite so a pan past the doorway would reveal another room.
+    # Reach the former 12-resident unlock threshold.
     for slot in range(4):
         plant['graduates'].append(dict(id=f'indoor-{slot}', name='Fern',species='monstera',
             generation=1,plantedAt=1,movedAt=2,slot=slot))
@@ -137,16 +137,15 @@ with sync_playwright() as pw:
     page.evaluate("window.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'}))")
     assert door.evaluate("e=>e.matches(':focus-visible') && getComputedStyle(e).outlineStyle==='none' && getComputedStyle(e).boxShadow==='none'")
 
-    # The door is the next chevron stop even with another unlocked suite.
+    # A large collection still ends at the greenhouse.
     forward=page.get_by_role('button',name='Next room',exact=True)
     back=page.get_by_role('button',name='Previous room',exact=True)
     exit_door=page.get_by_role('button',name='Plant studio',exact=True)
     expect(forward).to_have_attribute('title','Greenhouse')
     cross(None,None,exit_door,action=forward.tap)
-    expect(forward).to_have_attribute('title','Living room 2')
-    cross(None,None,page.get_by_role('img',name='Living room 2 with',exact=False),action=forward.tap)
-    expect(back).to_have_attribute('title','Greenhouse')
-    cross(None,None,exit_door,action=lambda: page.keyboard.press('ArrowLeft'))
+    expect(page.locator('[data-room-direction=right]')).to_be_disabled()
+    page.keyboard.press('ArrowRight')
+    expect(exit_door).to_be_visible()
     cross(None,None,door,action=back.tap)
     assert abs(door.bounding_box()['x']-bounds['x'])<=1
 
@@ -195,6 +194,7 @@ with sync_playwright() as pw:
     assert next(i['slot'] for i in saved['gardenLife']['items'] if i['sku']=='neko')=='1/stool'
     taps(page,'Enter greenhouse','Open iSEED','Share')
     expect(page.get_by_role('heading',name='Greenhouse')).to_be_visible()
+    expect(page.get_by_role('button',name='Next camera room')).to_be_disabled()
     taps(page,'Take photo','Open captured photos')
     expect(page.get_by_alt_text('Selected garden photo')).to_be_visible()
     assert not errors,errors

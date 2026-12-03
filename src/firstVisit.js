@@ -1,7 +1,7 @@
 import {lastVisit,lifeOf,localDay} from './gardenEconomy.js';
 // The current tutorial lives on the plant so portable backups resume the same lesson.
 export const appHints={
-  inventory:'Inventory keeps your pots and decorations. Open an item here when you want to move it.',
+  inventory:'Inventory keeps your plants, pots and decorations. Open an item here when you want to move it.',
   journal:'Keep notes on your plants or open Care library for growing tips.',
   library:'Care library has real-world growing tips. Pick a plant whenever you need advice.',
   postcard:'Frame your garden, take a photo, then save or share it.'

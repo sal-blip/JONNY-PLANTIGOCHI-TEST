@@ -1,5 +1,5 @@
 import {VINE_FULL_BOARD} from './achievementCatalog.js';
-import {canPlaceAt,isOpenView,gardenViews,viewForSlot,placesFor,slotFor} from './gardenLayout.js';
+import {canPlaceAt,isOpenView,originalRoomSlot,viewForSlot,placesFor,slotFor} from './gardenLayout.js';
 import {backupLimit,validPhoto} from './gardenScenes.js';
 import {validOriginalId} from './frameUpload.js';
 import {decorPlaces} from './roomShopArt.js';
@@ -211,7 +211,7 @@ function decorView(slot){
 function itemView(item){
   return catalog[item.sku]?.kind==='pot'?viewForSlot(item.slot):decorView(item.slot);
 }
-export function validGardenLife(plant) {
+export function validGardenLife(plant,allowRetired=false) {
   if(plant.gardenLife===undefined)return true;
   const g=plant.gardenLife;
   if(!g || !integer(g.balance) || typeof g.day!=='string' || !(g.day==='' || /^\d{4}-\d{2}-\d{2}$/.test(g.day)) ||
@@ -241,8 +241,9 @@ export function validGardenLife(plant) {
     const kind=catalog[item.sku]?.kind;
     if(!['frame','pot','decor'].includes(kind) || (item.photo!==undefined && (kind!=='frame' || !validFramePhoto(item.photo))))return false;
     if(item.slot===null)continue;
-    const view=itemView(item);
-    if(!isOpenView(view,plant.graduates) || placed.has(item.slot))return false;
+    const oldSlot=allowRetired?originalRoomSlot(item.slot):null;
+    const view=itemView(oldSlot===null?item:{...item,slot:oldSlot});
+    if(!isOpenView(view) || placed.has(item.slot))return false;
     if(kind!=='pot' && plant.graduates.some(p=>p.slot===item.slot))return false;
     placed.add(item.slot);
   }
@@ -267,7 +268,7 @@ export function canSetItem(plant,sku,slot,from=null) {
   if(kind==='plant')return canSetPlant(plant,slot);
   const pot=kind==='pot';
   const view=pot?viewForSlot(slot):decorView(slot);
-  if(!isOpenView(view,plant.graduates))return false;
+  if(!isOpenView(view))return false;
   if(!pot && plant.graduates.some(p=>p.slot===slot))return false;
   const items=lifeOf(plant).items,occupant=items.find(i=>i.slot===slot);
   if(!occupant)return true;
@@ -324,23 +325,13 @@ export function placeItem(plant,{id,sku,from,buy,slot,expected},time) {
   const items=g.items.filter(i=>i.id!==id).map(i=>i.slot===slot?{...i,slot:otherSlot}:i);
   return update(plant,{balance,items:[...items,{...existing,id,sku,slot}],...(product.kind==='pot' && {firstPotPlaced:true})});
 }
-export function itemsFromClosingRooms(before,graduates,from) {
-  const remaining=gardenViews(graduates);
-  if(remaining>=gardenViews(before.graduates))return [];
-  // A pot at the graduate’s source comes along to the destination.
-  return lifeOf(before).items.filter(item=>{
-    const view=itemView(item);
-    return item.slot!==from && Number.isInteger(view) && view>=remaining;
-  });
-}
 export function relocateFurnishings(before,after,from,to,repot=false) {
   const items=lifeOf(before).items;
   const moving=!repot && items.find(item=>catalog[item.sku].kind==='pot' && item.slot===from);
-  const stranded=new Set(itemsFromClosingRooms(before,after.graduates,moving?from:null));
-  if(!moving && !stranded.size)return after;
+  if(!moving)return after;
   return update(after,{items:items.map(item=>{
     if(item===moving)return {...item,slot:to};
-    if(stranded.has(item) || (moving && item.slot===to))return {...item,slot:null};
+    if(item.slot===to)return {...item,slot:null};
     return item;
   })});
 }

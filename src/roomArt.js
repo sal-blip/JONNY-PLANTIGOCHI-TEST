@@ -3,7 +3,7 @@ import {drawRoomCat} from './roomCat.js';
 import {drawPottedPlant,hasTrailingFoliage,isShopPot} from './roomPlant.js';
 import {drawKeepsake,keepsakeFor} from './roomKeepsakes.js';
 import {greenhousePaintOrder} from './greenhouseLayout.js';
-import {GREENHOUSE,slotFor} from './gardenLayout.js';
+import {GREENHOUSE,slotFor,isOpenView} from './gardenLayout.js';
 import {drawPlacedDecor,drawRoomDecor} from './roomShopArt.js';
 
 export {BASE_WIDTH as ROOM_WIDTH, BASE_HEIGHT as ROOM_HEIGHT, placesFor, CAT_SEAT};
@@ -24,8 +24,8 @@ export function drawRoom(canvas,{
   jarProgress=null,leafCount=0,shopItems=[],playingItemId=null,photos,foregroundCanvas=null,region=null
 }={}) {
   const ctx=canvas.getContext('2d');
-  if(!ctx)return;
-  const view=roomIndex===GREENHOUSE?GREENHOUSE:roomIndex%2;
+  if(!ctx || !isOpenView(roomIndex))return;
+  const view=roomIndex;
   const light=roomLight(hour);
   const places=placesFor(view,worldHeight-above-BASE_HEIGHT);
   const occupants=new Map(shopItems.filter(item=>item.slot!=null).map(item=>[item.slot,item]));

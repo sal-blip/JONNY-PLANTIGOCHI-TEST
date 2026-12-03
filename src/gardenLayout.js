@@ -5,7 +5,7 @@ export {GREENHOUSE} from './greenhouseLayout.js';
 // The original six addresses per room are part of existing saves and backups.
 // Additional surfaces have named addresses so extending a room never renumbers a plant.
 const ORIGINAL_PLACES=6;
-const VIEWS_PER_SUITE=2;
+export const gardenRooms=Object.freeze([0,1,GREENHOUSE]);
 
 // Each row shares a contact line. Keep legacy slot keys when adding neighbors.
 function row(layer,y,clip,entries,front=0){
@@ -87,7 +87,7 @@ const places=rows.map((room,index)=>room.map(([key,name,x,y,layer,clip,front=0])
   return {key,name,x:x/400,y:y/320,baseY:y,size,layer,clip,front,behindTable:index===0 && layer==='floor' && y<238};
 }));
 export function placesFor(view,extraFloor=0){
-  const room=view===GREENHOUSE?greenhousePlaces:places[view%2];
+  const room=view===GREENHOUSE?greenhousePlaces:(places[view] ?? []);
   if(!extraFloor)return room;
   return room.map(spot=>{
     if(!spot.front)return spot;
@@ -97,38 +97,30 @@ export function placesFor(view,extraFloor=0){
 }
 export const slotFor=(view,spot)=>typeof spot.key==='number'?view*ORIGINAL_PLACES+spot.key:view+'/'+spot.key;
 export function viewForSlot(slot){
-  if(Number.isSafeInteger(slot) && slot>=0)return Math.floor(slot/ORIGINAL_PLACES);
+  if(Number.isSafeInteger(slot) && slot>=0 && slot<2*ORIGINAL_PLACES)return Math.floor(slot/ORIGINAL_PLACES);
   if(typeof slot!=='string')return -1;
   if(slot.startsWith(GREENHOUSE+'/'))return greenhousePlaces.some(spot=>slotFor(GREENHOUSE,spot)===slot)?GREENHOUSE:-1;
   const view=Number(slot.split('/')[0]);
   return Number.isSafeInteger(view) && view>=0 && placesFor(view).some(spot=>slotFor(view,spot)===slot)?view:-1;
 }
-export function gardenViews(graduates){
-  const highest=graduates.reduce((last,p)=>{
-    const view=viewForSlot(p.slot);
-    return view===GREENHOUSE?last:Math.max(last,view);
-  },0);
-  // Keep the existing room unlock cadence, including sparsely furnished collections.
-  return VIEWS_PER_SUITE*Math.max(1+Math.floor(highest/VIEWS_PER_SUITE),
-    1+Math.floor(graduates.length/(VIEWS_PER_SUITE*ORIGINAL_PLACES)));
+// Decode retired addresses only while reading an older save.
+export function originalRoomSlot(slot){
+  if(Number.isSafeInteger(slot) && slot>=2*ORIGINAL_PLACES)return slot%(2*ORIGINAL_PLACES);
+  if(typeof slot!=='string')return null;
+  const match=/^(\d+)\/([a-z0-9-]+)$/.exec(slot);
+  if(!match)return null;
+  const room=Number(match[1]);
+  return Number.isSafeInteger(room) && room>=2 && String(room)===match[1]?room%2+'/'+match[2]:null;
 }
-export function allGardenViews(graduates){
-  const indoor=Array.from({length:gardenViews(graduates)},(_,i)=>i);
-  indoor.splice(2,0,GREENHOUSE);
-  return indoor;
-}
-export function isOpenView(view,graduates){
-  return view===GREENHOUSE || (Number.isSafeInteger(view) && view>=0 && view<gardenViews(graduates));
-}
+export const isOpenView=view=>gardenRooms.includes(view);
 export function canPlaceAt(graduates,slot){
   const view=viewForSlot(slot);
-  return isOpenView(view,graduates) && !graduates.some(p=>p.slot===slot);
+  return isOpenView(view) && !graduates.some(p=>p.slot===slot);
 }
 
 export function viewName(view) {
   if(view===GREENHOUSE)return 'Greenhouse';
-  const title = view % 2 === 0 ? 'Living room' : 'Plant studio';
-  return view < 2 ? title : title + ' ' + (Math.floor(view / 2) + 1);
+  return ['Living room','Plant studio'][view];
 }
 
 export function speciesName(plant) {

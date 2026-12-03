@@ -115,6 +115,11 @@ with sync_playwright() as pw:
         expect(page.get_by_role('status').filter(has_text='put in inventory')).to_be_visible()
         saved=page.evaluate(READ_PLANT)
         assert saved['graduates'][0]['slot']==spot and next(i['slot'] for i in saved['gardenLife']['items'] if i['id']=='frog') is None
+        page.locator(f'[data-slot="{spot}"][data-occupied]').tap()
+        taps(page,'Store plant only')
+        expect(page.get_by_role('status').filter(has_text='put in inventory')).to_be_visible()
+        saved=page.evaluate(READ_PLANT)
+        assert not saved['graduates'] and saved['waitingPlants'][0]['soilWateredAt']>0
         page.locator('[data-audio="cat"]').tap()
         taps(page,'Pet again','Close menu')
         ctx.close()

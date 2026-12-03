@@ -156,7 +156,7 @@ export default function RoomView({stage,index,frameIndex=index,onDoor,onScreen,r
       label:'Open '+object.name,click:()=>openKeepsake(object.id,index),
       attrs:{'aria-haspopup':'dialog','data-keepsake':object.id,className:'room-cat-target room-keepsake-target'}});
   }
-  if(!placing && index%2===0)targets.push({key:'cat',focus:'cat',x:CAT_SEAT.x,y:CAT_SEAT.y-11*CAT_SEAT.size,
+  if(!placing && index===0)targets.push({key:'cat',focus:'cat',x:CAT_SEAT.x,y:CAT_SEAT.y-11*CAT_SEAT.size,
     w:48,h:34,label:'Say hello to the cat',click:()=>petCat(index),attrs:{'data-audio':'cat','data-cat-room':index,className:'room-cat-target'}});
 
   for(const place of decor){
@@ -211,7 +211,7 @@ export default function RoomView({stage,index,frameIndex=index,onDoor,onScreen,r
     {index===GREENHOUSE && <canvas className="room-depth" ref={woodland} width={ROOM_WIDTH} height={above+180}
       style={{height:(100*(above+180)/worldHeight)+'%'}} aria-hidden="true"/>}
     <canvas className="room-depth" ref={depth} width={ROOM_WIDTH} height={worldHeight} aria-hidden="true"/>
-    <canvas className="room-actors" ref={canvas} style={actorStyle} width={actorWidth} height={actorHeight} role="img" aria-label={viewName(index)+(index===GREENHOUSE?' with glass walls, woodland views and three tiers of plant benches on every wall':index%2===0?' with a bookcase, a sunlit window and a cat on the sofa':' with an artist’s desk and space for your plants')}/>
+    <canvas className="room-actors" ref={canvas} style={actorStyle} width={actorWidth} height={actorHeight} role="img" aria-label={viewName(index)+(index===GREENHOUSE?' with glass walls, woodland views and three tiers of plant benches on every wall':index===0?' with a bookcase, a sunlit window and a cat on the sofa':' with an artist’s desk and space for your plants')}/>
     {photoFrames.map(({item,bounds})=><FramePhoto key={item.id} itemId={item.id} photo={item.photo} deferOriginal={typeof IntersectionObserver==='function'} allowOriginal={onScreen} night={1-roomLight(hour).day}
       style={{left:100*bounds.left/ROOM_WIDTH+'%',top:100*(above+bounds.top)/worldHeight+'%',
         width:100*bounds.width/ROOM_WIDTH+'%',height:100*bounds.height/worldHeight+'%'}}/>)}

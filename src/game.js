@@ -1,5 +1,5 @@
 import {gardenTourSteps,validTutorial,validDewLesson,finishSprouting,rememberHint} from './firstVisit.js';
-import {viewForSlot} from './gardenLayout.js';
+import {originalRoomSlot,viewForSlot} from './gardenLayout.js';
 import {canRepotAt,canSetPlant,destinationKey,catalog,earnWater,milestone,relocateFurnishings,validGardenLife} from './gardenEconomy.js';
 import { validPhoto } from './gardenScenes.js';
 import { audioLevels } from './audioLevels.js';
@@ -328,7 +328,7 @@ export function readPlant(text, now = Date.now(), visible = true) {
     if (!stamp(p.earned) || p.earned>WEEK || !stamp(p.anchor) || typeof p.accompanied!=='boolean'
       || ![p.companyAt,p.fedAt,p.litAt].every(n=>p.stage==='seed'?n===null:stamp(n))
       || !Array.isArray(p.graduates) || !p.graduates.every(g=>g && validId(g.id) && g.id!==p.id &&
-      typeof g.species==='string' && /^[a-z][a-z0-9-]{0,47}$/.test(g.species) && generation(g.generation) && viewForSlot(g.slot)!==-1 && stamp(g.movedAt) && stamp(g.plantedAt) && g.movedAt>=g.plantedAt &&
+      typeof g.species==='string' && /^[a-z][a-z0-9-]{0,47}$/.test(g.species) && generation(g.generation) && viewForSlot(originalRoomSlot(g.slot) ?? g.slot)!==-1 && stamp(g.movedAt) && stamp(g.plantedAt) && g.movedAt>=g.plantedAt &&
       (g.soilWateredAt===undefined || (stamp(g.soilWateredAt) && g.soilWateredAt>=g.movedAt)))
       || new Set(p.graduates.map(g=>g.slot)).size!==p.graduates.length
       || new Set(p.graduates.map(g=>g.id)).size!==p.graduates.length) return null;
@@ -340,7 +340,10 @@ export function readPlant(text, now = Date.now(), visible = true) {
     if(p.waitingPlants!==undefined){
       const placed=new Set(p.graduates.map(g=>g.id));
       if(!Array.isArray(p.waitingPlants) || !p.waitingPlants.every(g=>{
-        if(!g || !validId(g.id) || placed.has(g.id) || (g.source==='shop'?g.id===p.id || catalog[g.species]?.kind!=='plant':!isToySpecies(g.species)) ||
+        if(!g || !validId(g.id) || placed.has(g.id) || (g.movedAt!==undefined
+            ? g.id===p.id || !stamp(g.movedAt) || g.movedAt<g.plantedAt || typeof g.species!=='string' || !/^[a-z][a-z0-9-]{0,47}$/.test(g.species) ||
+              (g.soilWateredAt!==undefined && (!stamp(g.soilWateredAt) || g.soilWateredAt<g.movedAt))
+            : g.source==='shop'?g.id===p.id || catalog[g.species]?.kind!=='plant':!isToySpecies(g.species)) ||
           !generation(g.generation) || !stamp(g.plantedAt) || typeof g.name!=='string' ||
           (g.id===p.id && (p.stage!=='grown' || g.species!==(p.species ?? growthOrder[0]))))return false;
         placed.add(g.id);return true;
@@ -352,12 +355,24 @@ export function readPlant(text, now = Date.now(), visible = true) {
       (!i || STAGES.indexOf(all[i-1])<STAGES.indexOf(stage)))))return null;
     if(p.sproutBurstPending===p.id && p.stage==='sprout' && p.growthFlares===undefined)p.growthFlares=['sprout'];
     delete p.sproutBurstPending;
-    if (!validGarden(p) || !validGardenLife(p)) return null;
+    if (!validGarden(p) || !validGardenLife(p,true)) return null;
     Object.assign(p, audioLevels(p));
     delete p.ambienceVolume;
     delete p.ambience;
     p.name=plantName(p.name);
     for (const item of [...p.book,...p.graduates]) item.name=item.source==='shop' && catalog[item.species]?.kind==='plant'?catalog[item.species].name:plantName(item.name);
+    // Retired suites shared artwork but had independent addresses. Recover the
+    // occupants into inventory without overwriting anything in the authored rooms.
+    const retired=p.graduates.filter(g=>originalRoomSlot(g.slot)!==null);
+    if(retired.length){
+      p.graduates=p.graduates.filter(g=>originalRoomSlot(g.slot)===null);
+      p.waitingPlants=[...(p.waitingPlants ?? []),...retired.map(({slot,...resident})=>resident)];
+    }
+    for(const item of p.gardenLife?.items ?? []){
+      if(originalRoomSlot(item.slot)===null)continue;
+      if(catalog[item.sku].kind==='pot')p.gardenLife.firstPotPlaced=true;
+      item.slot=null;
+    }
     if(p.seenHints!==undefined && (!Array.isArray(p.seenHints) || !p.seenHints.every(id=>typeof id==='string')))return null;
     let migrated=p;
     if(p.tutorial){
@@ -394,11 +409,13 @@ export function replant(saved, source, now = Date.now()) {
     jar: null, message: 'New roots. Family resemblance?' } : fresh;
 }
 
+export function collectionPlants(plant){
+  return [...plant.graduates,...(plant.waitingPlants ?? [])];
+}
 export function raisedSpecies(plant){
   const grown=new Set();
   function record(p){grown.add(p.species ?? 'monstera');}
-  for(const p of plant.graduates)if(p.source!=='shop')record(p);
-  for(const p of plant.waitingPlants ?? [])if(p.source!=='shop')record(p);
+  for(const p of collectionPlants(plant))if(p.source!=='shop')record(p);
   for(const p of plant.book)if(p.stage==='grown')record(p);
   if(plant.stage==='grown')record(plant);
   return grown;
@@ -424,6 +441,8 @@ export function graduate(saved, id, slot, now = Date.now()) {
   const active=id===p.id;
   const earned=active?p:p.waitingPlants.find(item=>item.id===id);
   if(now<earned.plantedAt)return p;
+  if(!active && earned.movedAt!==undefined)return {...p,
+    graduates:[...p.graduates,{...earned,slot}],waitingPlants:p.waitingPlants.filter(item=>item.id!==id)};
   const species=earned.species ?? growthOrder[0];
   const resident={id,name:plantName(earned.name),species,generation:earned.generation,plantedAt:earned.plantedAt,movedAt:now,slot};
   if(earned.source==='shop'){
@@ -433,7 +452,7 @@ export function graduate(saved, id, slot, now = Date.now()) {
   const collection={graduates:[...p.graduates,resident],waitingPlants:(p.waitingPlants || []).filter(item=>item.id!==id)};
   let next={...p,...collection};
   if(active){
-    const offers=seedOffers(collection.graduates,species);
+    const offers=seedOffers([...collection.waitingPlants.filter(item=>item.movedAt!==undefined),...collection.graduates],species);
     next={...p,...newPlant(now,undefined,offers[0]),version:4,seedOffers:offers,...audioLevels(p),...collection,generation:p.generation+1,sound:p.sound,jar:p.jar,book:p.book,dewCleared:p.dewCleared};
   }
   if(active){delete next.seedNamePending;delete next.firstLeafPending;delete next.firstLeaf;}
@@ -460,6 +479,13 @@ export function waterGardenPlant(plant,id,slot,now=Date.now()) {
 
 // Check both identity and source against the latest transaction so a stale
 // pointer gesture cannot move a plant someone already rearranged in another tab.
+export function storeResident(p,id,from){
+  const resident=p.graduates.find(g=>g.id===id && g.slot===from);
+  if(!resident)return p;
+  const {slot,...stored}=resident;
+  return {...p,graduates:p.graduates.filter(g=>g.id!==id),waitingPlants:[...(p.waitingPlants ?? []),stored]};
+}
+
 export function relocateGraduate(p, id, from, to, repotTarget, sourceKey, targetKey) {
   const index=p.graduates.findIndex(g=>g.id===id && g.slot===from);
   if (index < 0 || !canSetPlant(p,to)) return p;

@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Bell, Check, Download, HardDrive, Upload } from 'lucide-react';
-import { stageLabel } from './game.js';
+import { collectionPlants,stageLabel } from './game.js';
 import NotificationTest from './NotificationTest.jsx';
 import {phonePlatform} from './installPrompt.js';
 import InstallHelp from './InstallHelp.jsx';
@@ -83,7 +83,7 @@ export default function PhonePanel({ page, phone, alerts, plant, saveOK, saveIss
         <button onClick={() => fileInput.current.click()}><Upload size={16}/> Restore</button>
       </div>
       <input ref={fileInput} type="file" accept=".plantigochi,.json,application/json" aria-label="Plantigochi backup file" hidden onChange={chooseFile}/>
-      {candidate && <div className="restore-confirm"><p>Restore this garden, its Leaf Book, and {candidate.plant.graduates.length} collected plants? The backup holds a <b>{candidate.plant.deadAt === null ? stageLabel(candidate.plant).toLowerCase() : 'pressed leaf'}</b>.</p>
+      {candidate && <div className="restore-confirm"><p>Restore this garden, its Leaf Book, and {collectionPlants(candidate.plant).length} collected plants? The backup holds a <b>{candidate.plant.deadAt === null ? stageLabel(candidate.plant).toLowerCase() : 'pressed leaf'}</b>.</p>
         <div className="save-buttons"><button onClick={async () => {
           try{
             if(!await candidate.apply())throw Error();

@@ -1,3 +1,4 @@
+import {collectionPlants} from './game.js';
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {ChevronLeft,ChevronRight,CornerUpLeft,Heart,Leaf} from 'lucide-react';
 import DeviceShell from './DeviceShell.jsx';
@@ -33,7 +34,7 @@ export function SetupWelcome({setup,replace,issue,phase,plant,offer,alerts,answe
   const title=candidate?'Bring your garden home':offer===2?'Get plant alerts?':'Meet your seed';
   useLayoutEffect(()=>{heading.current?.focus({preventScroll:true});},[title]);
   let copy='A sleepy Monstera is waiting. Give it a name, then use the heart on your keychain to give it its first drink.';
-  if(candidate)copy=candidate.plant.name+' · Generation '+candidate.plant.generation+' · '+candidate.plant.graduates.length+' collected';
+  if(candidate)copy=candidate.plant.name+' · Generation '+candidate.plant.generation+' · '+collectionPlants(candidate.plant).length+' collected';
   else if(inviting)copy=blocked?'Plant alerts are blocked on this device. To receive care reminders, allow notifications for Plantigochi in your device settings.'
     :'Your plant keeps growing while you’re away. Get a heads-up when your seed is ready to sprout or your Monstera gets very thirsty.';
   return <main className="seed-setup"><section className="seed-letter">

@@ -11,12 +11,12 @@ import {prepareRoomPhotos} from './framePhotoMedia.js';
 import {catalog,itemPrice,lifeOf,collectDelivery,canRepotAt,canSetPlant,itemSlotsFor,canSetItem,destinationKey,placeItem,framePhoto,storeItem,fitsBackupChange} from './gardenEconomy.js';
 import './gardenMarket.css';
 import GardenKeepsakes from './GardenKeepsakes.jsx';
-import {ROOT_TIME,replant,takeCutting,canHomePlant,gardenSoil,waterGardenPlant} from './game.js';
+import {ROOT_TIME,replant,takeCutting,canHomePlant,storeResident,gardenSoil,waterGardenPlant} from './game.js';
 import GardenDialog from './GardenDialog.jsx';
 import GardenInspection from './GardenInspection.jsx';
 import {drawRoom,placesFor,ROOM_WIDTH,ROOM_HEIGHT,roomLight,roomCeilingHeight} from './roomArt.js';
 import {drawPottedPlant} from './roomPlant.js';
-import {allGardenViews,GREENHOUSE,gardenViews,slotFor,viewForSlot,speciesName,viewName} from './gardenLayout.js';
+import {gardenRooms,GREENHOUSE,slotFor,viewForSlot,speciesName,viewName} from './gardenLayout.js';
 import RoomView from './RoomView.jsx';
 import {useArrivedParcel} from './useArrivedParcel.js';
 import ParcelReveal from './ParcelReveal.jsx';
@@ -31,7 +31,7 @@ const entryWidth=frontEntryWidth/ROOM_WIDTH;
 const entryway='front-entryway';
 const doorway='studio-doorway';
 const roomOf=stop=>stop===doorway?1:stop===entryway?0:stop;
-const frameStart=room=>entryWidth+room+(room>=2?passage:0);
+const frameStart=room=>entryWidth+room;
 const stopName=stop=>stop===doorway?'Greenhouse entrance':stop===entryway?'Front entryway':viewName(stop);
 const restingZoom=1.08;
 const focusZoom=1.32,assetZoom=2.8;
@@ -46,10 +46,10 @@ function buttonSlot(button){
   return id.includes('/')?id:Number(id);
 }
 function firstVacantRoom(plant){
-  for(const view of allGardenViews(plant.graduates)){
+  for(const view of gardenRooms){
     if(placesFor(view).some(spot=>canSetPlant(plant,slotFor(view,spot))))return view;
   }
-  return 0;
+  return null;
 }
 
 const Collector=forwardRef(function Collector({active,showControls=active,backdropVisible=false,recordActive=active,musicVolume,plant,commit,now,wallNow=now,plantClock=Date.now,move,relocate,raisePhone,returnToToy,purr,playSample,
@@ -62,13 +62,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
   const allowMailbox=!plant.tutorial || (plant.tutorial.step==='pot' && Boolean(deliveries?.length));
   const [openedParcel,setOpenedParcel]=useState(null);
   const curtain=useRef(null),crossing=useRef(false);
-  const indoorCount=gardenViews(graduates);
-  const count=inGreenhouse?1:indoorCount;
-  const stops=useMemo(()=>{
-    const rooms=Array.from({length:count},(_,i)=>i);
-    if(!inGreenhouse && count>=2)rooms.splice(2,0,doorway);
-    return rooms;
-  },[count,inGreenhouse]);
+  const count=inGreenhouse?1:2;
   const [room,setRoom]=useState(0);
   const page=clamp(room,count-1);
   const currentView=inGreenhouse?GREENHOUSE:page;
@@ -157,19 +151,16 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
 
   function roomAt(position){
     if(inGreenhouse)return 0;
-    const fromLiving=position-entryWidth;
-    if(fromLiving>=2 && fromLiving<2+passage)return 1;
-    const logical=fromLiving>=2+passage?fromLiving-passage:fromLiving;
-    return clamp(Math.floor(logical),count-1);
+    return clamp(Math.floor(position-entryWidth),count-1);
   }
   function neighbors(left){
-    if(inGreenhouse)return {previous:doorway,next:indoorCount>2?2:null};
-    const availableStops=entryNavigation.current?[entryway,...stops]:stops;
+    if(inGreenhouse)return {previous:doorway,next:null};
+    const availableStops=entryNavigation.current?[entryway,0,1,doorway]:[0,1,doorway];
     const previous=availableStops.findLast(stop=>roomLeft(stop)<left-2)??null;
     const next=availableStops.find(stop=>roomLeft(stop)>left+2)??null;
     const doorLeft=roomLeft(doorway);
     return {
-      previous:previous===doorway && left>doorLeft+2?GREENHOUSE:previous,
+      previous,
       next:Math.abs(left-doorLeft)<=2?GREENHOUSE:next
     };
   }
@@ -219,7 +210,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     const observer=new ResizeObserver(size);observer.observe(el);
     window.addEventListener('resize',size);
     return ()=>{observer.disconnect();window.removeEventListener('resize',size);};
-  },[indoorCount,inGreenhouse]);
+  },[inGreenhouse]);
   useLayoutEffect(()=>{
     const el=stage.current;
     const left=panLeft(el.scrollLeft);
@@ -365,7 +356,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
   function travel(n,instant=false){
     if(n===null || !camera.current || crossing.current)return;
     if(n===GREENHOUSE || inGreenhouse){
-      if(!gardenTour && !guidingPot)void crossDoor(n);
+      if(!gardenTour && !guidingPot)void passDoor();
       return;
     }
     relax();
@@ -395,14 +386,14 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
       cameraCenter.current=(el.scrollLeft+el.clientWidth/2)/camera.current;
     }
   }
-  function passDoor(){return crossDoor(inGreenhouse?doorway:GREENHOUSE);}
-  async function crossDoor(destination){
+  async function passDoor(){
+    const destination=inGreenhouse?doorway:GREENHOUSE;
     if(crossing.current || busy || pending.current)return;
     crossing.current=true;
     const veil=curtain.current,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
     veil.style.opacity='0';veil.hidden=false;
     try{
-      if(!inGreenhouse && !reduce && stage.current.scrollLeft<=roomLeft(doorway)+2){
+      if(!inGreenhouse && !reduce){
         const passageCanvas=stage.current.querySelector('.studio-passage canvas');
         if(!passageCanvas)return;
         // Frame one glazed corner at the same eye level as the studio.
@@ -428,8 +419,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
       if(!mounted.current)return;
       veil.style.opacity='1';
       goToView(destination);
-      const selector=destination===GREENHOUSE?'[data-leave-greenhouse]':destination===doorway?'[data-greenhouse-door]':
-        placing?'[aria-label="Previous placement room"]':'[data-room-direction="left"]';
+      const selector=inGreenhouse?'[data-greenhouse-door]':'[data-leave-greenhouse]';
       const focus=stage.current.closest('.collector').querySelector(selector);
       focus?.focus({preventScroll:true});
       if(!reduce)await veil.animate([{opacity:1},{opacity:0}],{duration:420,easing:'ease-out'}).finished;
@@ -508,7 +498,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
   function startPlacement(request,fromPhone=false){
     const product=catalog[request?.sku];
     if(!product || (request.buy && product.retired) || pending.current || phonePlacement.current || shopMove || carry || picking)return false;
-    const hasSpace=allGardenViews(graduates).some(view=>{
+    const hasSpace=gardenRooms.some(view=>{
       const addresses=itemSlotsFor(view,product.kind);
       return addresses.some(s=>canSetItem(plant,request.sku,s,request.from));
     });
@@ -529,7 +519,14 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
   }
   function beginGraduation(id){
     if(!canHomePlant(plant,id) || pending.current || shopMove || phonePlacement.current || carry)return false;
-    if(!placesFor(currentView).some(spot=>canSetPlant(plant,slotFor(currentView,spot))))goToView(firstVacantRoom(plant));
+    if(!placesFor(currentView).some(spot=>canSetPlant(plant,slotFor(currentView,spot)))){
+      const vacant=firstVacantRoom(plant);
+      if(vacant===null){
+        setNotice('Every spot is full. Store a plant or decoration in Inventory, then choose your waiting plant there.');
+        return true;
+      }
+      goToView(vacant);
+    }
     setGraduating(id);setPanel(null);setPreview(null);setSlot(null);setNotice('');relax();
     focusDestination();
     return true;
@@ -694,12 +691,10 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     pendingArrival.current=null;
     el.scrollTo({left:el.scrollLeft,behavior:'instant'});
     // On the studio side, the visible edge of the passage is a physical stop.
-    // The next numbered suite remains accessible through the room navigator.
     const left=el.scrollLeft,doorLeft=roomLeft(doorway);
     const atDoor=button?.hasAttribute('data-greenhouse-door') || Math.abs(left-doorLeft)<=camera.current*.10;
     const panLimit=inGreenhouse?0:atDoor?left:left<=doorLeft?doorLeft:Infinity;
-    const panFloor=!inGreenhouse && left>doorLeft+2 && count>2?Math.min(left,roomLeft(2)):0;
-    gesture.current={panLimit,panFloor,started:e.timeStamp,pointer:e.pointerId,pointerType:e.pointerType,x:e.clientX,y:e.clientY,button,plant:collection.get(slot),mode:null,edge:0,left,top:el.scrollTop};
+    gesture.current={panLimit,started:e.timeStamp,pointer:e.pointerId,pointerType:e.pointerType,x:e.clientX,y:e.clientY,button,plant:collection.get(slot),mode:null,edge:0,left,top:el.scrollTop};
     if(!button)stage.current.setPointerCapture(e.pointerId);
   }
   function clearEdge(){clearInterval(edge.current);edge.current=null;}
@@ -726,7 +721,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
       }
     }else if(g.mode==='pan'){
       g.lastMotion=e.timeStamp;
-      stage.current.scrollLeft=panLeft(Math.max(g.panFloor,Math.min(g.panLimit,g.left-dx)));
+      stage.current.scrollLeft=panLeft(Math.min(g.panLimit,g.left-dx));
     }
     else if(stage.current.scrollHeight>stage.current.clientHeight+1)stage.current.scrollTop=g.top-dy;
   }
@@ -753,19 +748,18 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
       const quickSwipe=Math.abs(dx)>=36 && Math.abs(dx)>1.35*Math.abs(e.clientY-g.y)
         && g.firstMotion-g.started<=160 && duration<=350 && e.timeStamp-g.lastMotion<=110
         && Math.abs(dx)>=duration*.32;
-      const fromNextSuite=g.panFloor>0 && dx>0;
-      const beyondDoor=inGreenhouse?dx:fromNextSuite?g.panFloor-(g.left-dx):g.left-dx-g.panLimit;
+      const beyondDoor=inGreenhouse?dx:g.left-dx-g.panLimit;
       if(!gardenTour && !guidingPot && beyondDoor>=36 && Math.abs(dx)>1.35*Math.abs(e.clientY-g.y)){
-        el.scrollLeft=panLeft(Math.max(g.panFloor,Math.min(g.panLimit,g.left-dx)));
+        el.scrollLeft=panLeft(Math.min(g.panLimit,g.left-dx));
         void passDoor();
       }else if(quickSwipe && !placing){
         // Use the actual camera position at touch-down, even between scroll renders.
         const {previous,next}=neighbors(g.left);
         const destination=dx<0?next:previous;
         if(destination!==null)travel(destination);
-        else el.scrollLeft=panLeft(Math.max(g.panFloor,Math.min(g.panLimit,g.left-dx)));
+        else el.scrollLeft=panLeft(Math.min(g.panLimit,g.left-dx));
       }else{
-        el.scrollLeft=panLeft(Math.max(g.panFloor,Math.min(g.panLimit,g.left-dx)));
+        el.scrollLeft=panLeft(Math.min(g.panLimit,g.left-dx));
         if(!placing)onRoomVisit?.(roomAt((el.scrollLeft+el.clientWidth/2)/camera.current));
       }
     }else if(g.mode==='plant'){
@@ -794,7 +788,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
   const soil=inspectedResident && gardenSoil(inspectedResident,now);
   const plantName=paired && (itemPlant.name || speciesName(itemPlant));
   const potName=paired && catalog[item.sku].name;
-  const hasEmptyPot=(panel==='move' || (paired && inspectionPart==='plant')) && allGardenViews(graduates).some(view=>placesFor(view).some(spot=>canRepotAt(plant,slotFor(view,spot))));
+  const hasEmptyPot=(panel==='move' || (paired && inspectionPart==='plant')) && gardenRooms.some(view=>placesFor(view).some(spot=>canRepotAt(plant,slotFor(view,spot))));
   const panelTitle={cat:'Garden cat',move:source && (source.name || speciesName(source)),item:catalog[item?.sku]?.name || 'My items',jar:'Cutting Jar',book:'Leaf Book'};
   if(paired)panelTitle.item=inspectionPart==='plant'?plantName:inspectionPart==='pot'?potName:plantName+' in '+potName;
   function moveInspectedPlant(repot){
@@ -816,6 +810,13 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     goToView(0);
     if(plantParcel)beginGraduation(opened.id);
     else startPlacement({id:opened.id,sku:opened.sku,from:null,buy:false});
+  }
+  async function storeInspectedPlant(){
+    if(!inspectedResident)return;
+    const {id,slot,name}=inspectedResident;
+    if(await change(p=>storeResident(p,id,slot))){
+      setCarry(null);closePanel();setNotice(name+' put in inventory.');
+    }
   }
   const available=active && !globalMenuOpen;
   const guidingPot=Boolean(starterPurchase.current && shopMove);
@@ -908,7 +909,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
     {available && panel==='delivery' && openedParcel && <ParcelReveal {...openedParcel} playSample={playSample}
       collect={id=>change(p=>collectDelivery(p,id))}
       waiting={plantParcel?canHomePlant(plant,opened.id):items.some(i=>i.id===opened.id && i.slot===null)}
-      canPlace={allGardenViews(graduates).some(view=>plantParcel?placesFor(view).some(spot=>canSetPlant(plant,slotFor(view,spot))):itemSlotsFor(view,catalog[opened.sku].kind).some(slot=>canSetItem(plant,opened.sku,slot,null)))}
+      canPlace={gardenRooms.some(view=>plantParcel?placesFor(view).some(spot=>canSetPlant(plant,slotFor(view,spot))):itemSlotsFor(view,catalog[opened.sku].kind).some(slot=>canSetItem(plant,opened.sku,slot,null)))}
       place={placeDelivery} close={closePanel}/>}
     {available && panel && inspectTarget.current && <GardenInspection title={panelTitle[panel]}
       location={inspectLocation!=null?placeName(inspectLocation):null} close={panel==='move'?cancelCarry:closePanel} waterLevel={soil?.percent}>
@@ -919,6 +920,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
       {panel==='move' && source && <div className="menu-items">
         <button onClick={()=>confirmMove()}>{sourcePot?'Move with pot':'Move plant'}</button>
         <button disabled={!hasEmptyPot} onClick={()=>confirmMove(true)}>Repot into another pot</button>
+        <button disabled={busy} onClick={storeInspectedPlant}>Store plant only</button>
         {!hasEmptyPot && <p>Place an empty pot in the room first.</p>}
 
       </div>}
@@ -934,6 +936,7 @@ const Collector=forwardRef(function Collector({active,showControls=active,backdr
       {paired && inspectionPart==='plant' && <div className="menu-items">
         <p>{potName} stays here.</p>
         <button disabled={busy || !hasEmptyPot} onClick={()=>moveInspectedPlant(true)}>Repot plant</button>
+        <button disabled={busy} onClick={storeInspectedPlant}>Store plant only</button>
         {!hasEmptyPot && <p>Place an empty pot in the room first.</p>}
       </div>}
       {paired && inspectionPart==='both' && <button disabled={busy} onClick={()=>moveInspectedPlant(false)}>Move plant and pot together</button>}

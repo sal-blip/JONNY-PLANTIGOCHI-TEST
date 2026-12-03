@@ -1,3 +1,4 @@
+import {collectionPlants} from './game.js';
 import React,{useRef,useState} from 'react';
 import ResetGarden from './ResetGarden.jsx';
 import {downloadCurrentGarden,downloadOriginalSave} from './useGardenSave.js';
@@ -31,7 +32,7 @@ export default function Recovery({issue,raw,recoverable,replace,reset}){
         {recoverable && <>
           <button onClick={()=>file.current.click()}>Open backup</button>
           <input ref={file} hidden type="file" accept=".plantigochi,.json,application/json" aria-label="Garden backup" onChange={choose}/>
-          {candidate && <><p>Generation {candidate.plant.generation} · {candidate.plant.graduates.length} collected</p>
+          {candidate && <><p>Generation {candidate.plant.generation} · {collectionPlants(candidate.plant).length} collected</p>
             <button onClick={async()=>{try{if(await candidate.apply())return;}catch{}
               setCandidate(null);setMessage('Restore did not finish. Keep the backup and select it again.');}}>Restore this garden</button>
             <button onClick={()=>setCandidate(null)}>Cancel</button></>}

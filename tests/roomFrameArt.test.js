@@ -11,7 +11,7 @@ test('live photos fit the rounded apertures of shelf and freestanding frames',()
 });
 
 test('postcards crop directly from the source photo at the destination canvas resolution',()=>{
-  const view=2,spot=decorPlaces(view).find(p=>p.stand);
+  const view=0,spot=decorPlaces(view).find(p=>p.stand);
   const photo={x:75,y:50},item={id:'frame',sku:'oak',slot:spot.slot,photo};
   const original={naturalWidth:720,naturalHeight:480};
   const calls=[];
